@@ -33,7 +33,7 @@ export default function AttendanceTab({ projectId }) {
     (item) => filter === "All" || item.category === filter,
   );
   const current = records[day] || {};
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     if (!form.name.trim() || !form.role.trim())
       return setError("Name and role are required.");
@@ -43,9 +43,12 @@ export default function AttendanceTab({ projectId }) {
       role: form.role.trim(),
       projectId,
     };
-    dispatch(
-      form.id ? updateStaff({ ...data, staffId: form.id }) : addStaff(data),
-    );
+    if (
+      !(await dispatch(
+        form.id ? updateStaff({ ...data, staffId: form.id }) : addStaff(data),
+      ))
+    )
+      return;
     setForm(INITIAL);
     setError("");
   };

@@ -11,7 +11,7 @@ import {
 } from "react-icons/md";
 import { useSelector, useDispatch } from "react-redux";
 import { closeSidebar } from "../../redux/slices/uiSlice";
-import { logout } from "../../redux/slices/authSlice";
+import { signOut, switchWorkspace } from "../../redux/store";
 
 const LINKS = [
   ["/", "Dashboard", MdDashboard],
@@ -20,11 +20,13 @@ const LINKS = [
   ["/business-card", "Business Card", MdFactCheck],
   ["/invite-friends", "Invite Friends", MdPersonAdd],
   ["/give-feedback", "Give Feedback", MdTask],
+  ["/security", "Account Security", MdPeople],
 ];
 
 export default function Sidebar() {
   const open = useSelector((state) => state.ui.sidebarOpen);
   const user = useSelector((state) => state.auth.user);
+  const connection = useSelector((state) => state.connection);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   return (
@@ -36,6 +38,25 @@ export default function Sidebar() {
           </span>
           <span>Site Workspace</span>
         </div>
+      </div>
+      <div className="sidebar-workspace">
+        <label>
+          Workspace
+          <select
+            value={connection.workspace?.id || ""}
+            disabled={connection.busy}
+            onChange={async (e) => {
+              if (await switchWorkspace(e.target.value))
+                navigate("/", { replace: true });
+            }}
+          >
+            {connection.workspaces?.map((w) => (
+              <option value={w.id} key={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <nav className="sidebar-nav" aria-label="Main navigation">
         {LINKS.map(([path, label, Icon]) => (
@@ -57,14 +78,14 @@ export default function Sidebar() {
           </span>
           <div className="profile-info">
             <h4>{user?.name || "User"}</h4>
-            <p>Local workspace</p>
+            <p>{user?.role}</p>
           </div>
           <button
             className="ws-button ws-button--secondary"
             aria-label="Sign out"
-            onClick={() => {
-              dispatch(logout());
-              navigate("/login", { replace: true });
+            disabled={connection.busy}
+            onClick={async () => {
+              if (await signOut()) navigate("/login", { replace: true });
             }}
           >
             <MdLogout />

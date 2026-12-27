@@ -1,10 +1,10 @@
 import { useState } from "react";
-const URL = "https://rSamadrita.github.io/onsite-clone/";
+const URL = window.location.origin + "/";
 export default function InviteFriends() {
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const shareText = `Hi${name.trim() ? " " + name.trim() : ""}, try the Site Workspace construction project demo: ${URL}`;
+  const shareText = `Hi${name.trim() ? " " + name.trim() : ""}, try Site Workspace: ${URL}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(shareText);
@@ -19,8 +19,8 @@ export default function InviteFriends() {
     <div className="ws-page">
       <h1>Invite friends</h1>
       <p className="ws-muted">
-        Share the public demo link. Invited people receive their own local
-        workspace, not access to your project data.
+        Share the public signup link. To grant access to your workspace, use
+        Roles and Access to send a verified team invitation.
       </p>
       <section className="ws-panel">
         <div className="ws-form">

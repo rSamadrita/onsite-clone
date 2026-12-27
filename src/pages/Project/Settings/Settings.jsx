@@ -16,9 +16,8 @@ export default function Settings({ project }) {
       <ProjectForm
         key={project.id}
         project={project}
-        onSave={(data) => {
-          dispatch(updateProject({ id: project.id, ...data }));
-          setSaved(true);
+        onSave={async (data) => {
+          setSaved(await dispatch(updateProject({ id: project.id, ...data })));
         }}
       />
     </section>

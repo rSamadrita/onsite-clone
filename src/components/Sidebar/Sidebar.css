@@ -345,3 +345,28 @@
     padding: 10px;
   }
 }
+
+.sidebar-workspace {
+  padding: 0 16px 12px;
+  min-width: 0;
+}
+.sidebar-workspace label {
+  display: grid;
+  gap: 5px;
+  font-size: 0.82rem;
+}
+.sidebar-workspace select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #18212c;
+  background: white;
+}
+.sidebar-profile .profile-info {
+  min-width: 0;
+}
+.sidebar-profile .profile-info h4 {
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useId } from "react";
+import { useSelector } from "react-redux";
 
 export default function Dialog({ title, children, onClose }) {
+  const error = useSelector((state) => state.connection?.error);
   const ref = useRef(null);
   const headingId = useId();
   useEffect(() => {
@@ -31,6 +33,11 @@ export default function Dialog({ title, children, onClose }) {
             ×
           </button>
         </div>
+        {error && (
+          <p role="alert" className="ws-error">
+            {error}
+          </p>
+        )}
         {children}
       </div>
     </dialog>

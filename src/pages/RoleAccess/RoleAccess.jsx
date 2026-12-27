@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { saveMember, deleteMember } from "../../redux/slices/workspaceSlice";
-import Dialog from "../../components/Workspace/Dialog";
+import { useState, useEffect, useCallback } from "react";
+import { useSelector } from "react-redux";
+import { api } from "../../utils/api";
+import { refreshSession } from "../../redux/store";
 const ROLES = [
   "Admin",
   "Project manager",
@@ -10,133 +10,231 @@ const ROLES = [
   "Viewer",
 ];
 const ACCESS = [
-  ["Project settings", "Manage", "Manage", "View", "View", "View"],
-  ["Task and site logs", "Manage", "Manage", "Manage", "View", "View"],
-  ["Attendance and inventory", "Manage", "Manage", "Manage", "View", "View"],
+  ["Create and edit projects", "Manage", "Manage", "View", "View", "View"],
+  ["Delete projects", "Manage", "View", "View", "View", "View"],
+  ["Parties and contacts", "Manage", "Manage", "View", "Manage", "View"],
+  [
+    "Tasks, logs, attendance, inventory, registers",
+    "Manage",
+    "Manage",
+    "Manage",
+    "View",
+    "View",
+  ],
   ["Transactions", "Manage", "View", "View", "Manage", "View"],
-  ["Reports", "Manage", "View", "View", "Manage", "View"],
+  ["Reports", "View", "View", "View", "View", "View"],
+  ["Team access", "Manage", "View", "View", "View", "View"],
 ];
-const blank = { name: "", email: "", role: "Viewer" };
 export default function RoleAccess() {
-  const team = useSelector((state) => state.workspace.team);
-  const user = useSelector((state) => state.auth.user);
-  const dispatch = useDispatch();
-  const [form, setForm] = useState(blank);
-  const [error, setError] = useState("");
-  const [deleting, setDeleting] = useState(null);
-  const change = (event) =>
-    setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
-  const submit = (event) => {
-    event.preventDefault();
-    const email = form.email.trim().toLowerCase();
-    if (
-      !form.name.trim() ||
-      team.some((item) => item.email === email && item.id !== form.id) ||
-      email === user?.email
-    )
-      return setError("Enter a name and a unique team email.");
-    dispatch(saveMember({ ...form, email, name: form.name.trim() }));
-    setForm(blank);
+  const user = useSelector((s) => s.auth.user),
+    workspace = useSelector((s) => s.connection.workspace);
+  const [team, setTeam] = useState(null),
+    [email, setEmail] = useState(""),
+    [role, setRole] = useState("Viewer");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [message, setMessage] = useState("");
+  const admin = workspace.role === "Admin",
+    base = "/workspaces/" + workspace.id;
+  const load = useCallback(async () => {
+    try {
+      setTeam(await api(base + "/team"));
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [base]);
+  useEffect(() => {
+    setTeam(null);
+    load();
+  }, [load, workspace.version]);
+  async function change(path, method, body, success) {
+    setBusy(true);
     setError("");
-  };
+    setMessage("");
+    try {
+      await api(base + path, { method, body });
+      setMessage(success);
+      await refreshSession({ force: true });
+      await load();
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function invite(event) {
+    event.preventDefault();
+    if (
+      await change(
+        "/invite",
+        "POST",
+        { email, role },
+        "Invitation sent to the email address.",
+      )
+    )
+      setEmail("");
+  }
   return (
     <div className="ws-page">
-      <div className="ws-heading">
+      <header className="ws-heading">
         <div>
           <h1>Roles and access</h1>
-          <p>Plan the roles for your project team.</p>
+          <p>
+            Manage access to {workspace.name}. Your role: {workspace.role}.
+          </p>
         </div>
-      </div>
-      <p className="ws-notice">
-        This is a local team directory and proposed permission matrix. It does
-        not invite accounts or enforce server permissions.
-      </p>
+      </header>
+      {error && (
+        <p className="ws-error" role="alert">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p className="ws-notice" role="status">
+          {message}
+        </p>
+      )}
       <div className="ws-split">
-        <section className="ws-panel">
-          <h2>{form.id ? "Edit member" : "Add team member"}</h2>
-          {error && (
-            <p className="ws-error" role="alert">
-              {error}
+        {admin && (
+          <section className="ws-panel">
+            <h2>Invite a team member</h2>
+            <p>
+              Invitation links expire after 72 hours and can only be accepted by
+              the invited, verified email address.
             </p>
-          )}
-          <form className="ws-form" onSubmit={submit}>
-            <label>
-              Name
-              <input name="name" required value={form.name} onChange={change} />
-            </label>
-            <label>
-              Email
-              <input
-                name="email"
-                type="email"
-                required
-                value={form.email}
-                onChange={change}
-              />
-            </label>
-            <label>
-              Role
-              <select name="role" value={form.role} onChange={change}>
-                {ROLES.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </label>
-            <div className="ws-actions">
-              <button className="ws-button" type="submit">
-                Save member
+            <form className="ws-form" onSubmit={invite}>
+              <label>
+                Email
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label>
+                Role
+                <select value={role} onChange={(e) => setRole(e.target.value)}>
+                  {ROLES.map((r) => (
+                    <option key={r}>{r}</option>
+                  ))}
+                </select>
+              </label>
+              <button className="ws-button" disabled={busy}>
+                Send invitation
               </button>
-              {form.id && (
-                <button
-                  className="ws-button ws-button--secondary"
-                  type="button"
-                  onClick={() => setForm(blank)}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
+            </form>
+          </section>
+        )}
         <section className="ws-panel">
-          <h2>Team directory</h2>
-          <article className="ws-record">
-            <strong>{user?.name}</strong>
-            <p>{user?.email}</p>
-            <span className="ws-chip">Workspace owner</span>
-          </article>
-          {team.map((member) => (
-            <article className="ws-record" key={member.id}>
-              <strong>{member.name}</strong>
-              <p>{member.email}</p>
-              <span className="ws-chip">{member.role}</span>
-              <div className="ws-actions">
-                <button
-                  className="ws-button ws-button--secondary"
-                  onClick={() => setForm(member)}
-                >
-                  Edit
-                </button>
-                <button
-                  className="ws-button ws-button--danger"
-                  onClick={() => setDeleting(member)}
-                >
-                  Remove
-                </button>
-              </div>
-            </article>
-          ))}
+          <h2>Team members</h2>
+          {!team ? (
+            <p>Loading team…</p>
+          ) : (
+            team.members.map((m) => (
+              <article className="ws-record" key={m.id}>
+                <strong>
+                  {m.name}
+                  {m.id === user.id ? " (you)" : ""}
+                </strong>
+                <p>{m.email}</p>
+                <span className="ws-chip">
+                  {m.id === team.ownerId ? "Owner · " + m.role : m.role}
+                </span>
+                {admin && m.id !== team.ownerId && m.id !== user.id && (
+                  <div className="ws-actions">
+                    <label>
+                      Role
+                      <select
+                        aria-label={"Role for " + m.name}
+                        disabled={busy}
+                        value={m.role}
+                        onChange={(e) =>
+                          change(
+                            "/members/" + m.id,
+                            "PATCH",
+                            { role: e.target.value },
+                            "Role updated.",
+                          )
+                        }
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r}>{r}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      className="ws-button ws-button--danger"
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Remove " + m.name + " from this workspace?",
+                          )
+                        )
+                          change(
+                            "/members/" + m.id,
+                            "DELETE",
+                            {},
+                            "Member removed.",
+                          );
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))
+          )}
         </section>
       </div>
+      {admin && team && (
+        <section className="ws-panel">
+          <h2>Pending invitations</h2>
+          {team.invites.length ? (
+            team.invites.map((i) => (
+              <article className="ws-record" key={i.id}>
+                <strong>{i.email}</strong>
+                <p>
+                  {i.role} · Expires {new Date(i.expiresAt).toLocaleString()}
+                </p>
+                <button
+                  className="ws-button ws-button--secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    change(
+                      "/invite/" + i.id,
+                      "DELETE",
+                      {},
+                      "Invitation cancelled.",
+                    )
+                  }
+                >
+                  Cancel invitation
+                </button>
+              </article>
+            ))
+          ) : (
+            <p>No pending invitations.</p>
+          )}
+        </section>
+      )}
       <section className="ws-panel">
-        <h2>Proposed permissions</h2>
+        <h2>Workspace permissions</h2>
+        <p>
+          Every member can view workspace records. The server enforces which
+          roles can make changes.
+        </p>
         <div className="ws-table-wrap">
           <table className="ws-table">
             <thead>
               <tr>
                 <th>Module</th>
-                {ROLES.map((role) => (
-                  <th key={role}>{role}</th>
+                {ROLES.map((r) => (
+                  <th key={r}>{r}</th>
                 ))}
               </tr>
             </thead>
@@ -152,28 +250,6 @@ export default function RoleAccess() {
           </table>
         </div>
       </section>
-      {deleting && (
-        <Dialog title="Remove member?" onClose={() => setDeleting(null)}>
-          <p>Remove {deleting.name} from the local directory?</p>
-          <div className="ws-actions">
-            <button
-              className="ws-button ws-button--secondary"
-              onClick={() => setDeleting(null)}
-            >
-              Cancel
-            </button>
-            <button
-              className="ws-button ws-button--danger"
-              onClick={() => {
-                dispatch(deleteMember(deleting.id));
-                setDeleting(null);
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        </Dialog>
-      )}
     </div>
   );
 }

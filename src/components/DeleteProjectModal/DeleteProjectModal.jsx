@@ -10,7 +10,7 @@ export default function DeleteProjectModal({
       <p>
         This permanently removes {projectName || "the project"} and its
         project-specific tasks, parties, attendance, materials, transactions and
-        records from this local workspace.
+        records from this workspace.
       </p>
       <div className="ws-actions">
         <button className="ws-button ws-button--secondary" onClick={onCancel}>

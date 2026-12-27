@@ -9,10 +9,10 @@ export default function GiveFeedback() {
   const [category, setCategory] = useState("Feature request");
   const [text, setText] = useState("");
   const [saved, setSaved] = useState(false);
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault();
     if (!text.trim()) return;
-    dispatch(addFeedback({ category, text: text.trim() }));
+    if (!(await dispatch(addFeedback({ category, text: text.trim() })))) return;
     setText("");
     setSaved(true);
   };
@@ -20,8 +20,8 @@ export default function GiveFeedback() {
     <div className="ws-page">
       <h1>Feedback</h1>
       <p className="ws-muted">
-        Save feedback locally and export it to share with a developer. This
-        prototype has no feedback server.
+        Save private feedback to your account and export it to share with a
+        developer.
       </p>
       <section className="ws-panel">
         <form className="ws-form" onSubmit={save}>
@@ -51,7 +51,7 @@ export default function GiveFeedback() {
             />
           </label>
           <button className="ws-button" type="submit">
-            Save feedback locally
+            Save feedback
           </button>
           {saved && (
             <p role="status" className="ws-notice">

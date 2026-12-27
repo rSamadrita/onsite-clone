@@ -48,7 +48,7 @@ export default function MaterialTab({ projectId }) {
   );
   const change = (event) =>
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
-  const add = (event) => {
+  const add = async (event) => {
     event.preventDefault();
     setError("");
     const { name, unit, inStock } = newMaterial;
@@ -69,17 +69,20 @@ export default function MaterialTab({ projectId }) {
       )
     )
       return setError("That material and unit already exist.");
-    dispatch(
-      addMaterial({
-        projectId,
-        name: name.trim(),
-        unit: unit.trim(),
-        inStock: Number(inStock),
-      }),
-    );
+    if (
+      !(await dispatch(
+        addMaterial({
+          projectId,
+          name: name.trim(),
+          unit: unit.trim(),
+          inStock: Number(inStock),
+        }),
+      ))
+    )
+      return;
     setNewMaterial({ name: "", unit: "", inStock: "0" });
   };
-  const saveMovement = (event) => {
+  const saveMovement = async (event) => {
     event.preventDefault();
     setMoveError("");
     if (!selected || !positiveAmount(form.quantity) || !form.date)
@@ -93,14 +96,17 @@ export default function MaterialTab({ projectId }) {
       )
     )
       return setMoveError("Select a receiving project.");
-    dispatch(
-      recordMovement({
-        ...form,
-        projectId,
-        quantity: Number(form.quantity),
-        destinationId: form.type === "Transfer" ? form.destinationId : null,
-      }),
-    );
+    if (
+      !(await dispatch(
+        recordMovement({
+          ...form,
+          projectId,
+          quantity: Number(form.quantity),
+          destinationId: form.type === "Transfer" ? form.destinationId : null,
+        }),
+      ))
+    )
+      return;
     setForm((prev) => ({ ...prev, quantity: "", note: "" }));
   };
   const visible = materials.filter((item) =>

@@ -29,6 +29,7 @@ export default function ProjectOverview() {
   const project = useSelector((state) =>
     state.projects.projects.find((item) => String(item.id) === id),
   );
+  const role = useSelector((state) => state.auth.user?.role);
   const active = TABS.includes(params.get("tab")) ? params.get("tab") : "Site";
   if (!project)
     return (
@@ -39,6 +40,15 @@ export default function ProjectOverview() {
         </Link>
       </div>
     );
+  const permitted =
+    active === "Settings"
+      ? ["Admin", "Project manager"]
+      : active === "Transaction"
+        ? ["Admin", "Finance"]
+        : active === "Party"
+          ? ["Admin", "Project manager", "Finance"]
+          : ["Admin", "Project manager", "Site supervisor"];
+  const readOnly = !permitted.includes(role);
   const tabs = {
     Site: <Overview project={project} />,
     Party: <PartyTab projectId={id} />,
@@ -87,7 +97,16 @@ export default function ProjectOverview() {
           </button>
         ))}
       </nav>
-      <div key={`${id}:${active}`}>{tabs[active]}</div>
+      {readOnly && (
+        <p className="ws-notice">You have read-only access to this module.</p>
+      )}
+      <fieldset
+        className="ws-module-fields"
+        disabled={readOnly}
+        key={`${id}:${active}`}
+      >
+        {tabs[active]}
+      </fieldset>
     </div>
   );
 }
