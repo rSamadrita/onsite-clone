@@ -1,13 +1,14 @@
 {
   "files": {
-    "main.css": "/onsite-clone/static/css/main.ef423d95.css",
-    "main.js": "/onsite-clone/static/js/main.0e8cb0ee.js",
+    "main.css": "/onsite-clone/static/css/main.36e91d57.css",
+    "main.js": "/onsite-clone/static/js/main.6a6d726b.js",
     "static/js/707.64512091.chunk.js": "/onsite-clone/static/js/707.64512091.chunk.js",
     "static/js/389.e39824fd.chunk.js": "/onsite-clone/static/js/389.e39824fd.chunk.js",
+    "static/media/construction-hero.webp": "/onsite-clone/static/media/construction-hero.5e5033030795ac9699ed.webp",
     "index.html": "/onsite-clone/index.html"
   },
   "entrypoints": [
-    "static/css/main.ef423d95.css",
-    "static/js/main.0e8cb0ee.js"
+    "static/css/main.36e91d57.css",
+    "static/js/main.6a6d726b.js"
   ]
 }
