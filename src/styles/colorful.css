@@ -73,13 +73,17 @@ body {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sa
 .dash-date svg {font-size:20px}
 .dash-heading .ws-button {background:#650d19;border-radius:9px}
 .dash-hero {display:grid;grid-template-columns:minmax(40px,.1fr) minmax(0,1fr) minmax(40px,.14fr);gap:10px;min-height:240px}
-.dash-hero-main,.dash-hero-side {border-radius:12px;overflow:hidden;position:relative;background-color:#382024;background-image:url("../assets/construction-hero.webp");background-size:cover}
-.dash-hero-main {background-image:linear-gradient(90deg,rgba(17,12,14,.94),rgba(17,12,14,.72) 32%,rgba(17,12,14,.06) 75%),url("../assets/construction-hero.webp");background-position:center;display:flex;align-items:center;padding:24px 32px 36px;color:#fff}
+/* Each frame shows its own photo; the side frames preview the adjacent slides. */
+.dash-hero [data-slide="sunset"] {--slide-photo:url("../assets/construction-hero.webp")}
+.dash-hero [data-slide="highrise"] {--slide-photo:url("../assets/construction-highrise.webp")}
+.dash-hero [data-slide="planning"] {--slide-photo:url("../assets/construction-planning.webp")}
+.dash-hero-main,.dash-hero-side {border-radius:12px;overflow:hidden;position:relative;background-color:#382024;background-image:var(--slide-photo);background-size:cover}
+.dash-hero-main {background-image:linear-gradient(90deg,rgba(17,12,14,.94),rgba(17,12,14,.72) 32%,rgba(17,12,14,.06) 75%),var(--slide-photo);background-position:center;display:flex;align-items:center;padding:24px 32px 36px;color:#fff}
 .dash-hero-copy {max-width:360px;position:relative}
 .dash-hero-copy h2 {font-size:clamp(1.65rem,2.6vw,2.3rem);line-height:1.12;margin-bottom:12px;letter-spacing:-.035em}
 .dash-hero-copy p {font-size:.95rem;line-height:1.5;margin-bottom:17px;color:#fff;max-width:290px}
 .dash-hero-copy .ws-button {background:#8b1221}
-.dash-hero-side {display:grid;place-items:center;background-size:auto 100%;background-position:30% center}
+.dash-hero-side {display:grid;place-items:center;background-size:cover;background-position:35% center}
 .dash-hero-side--right {background-position:85% center}
 .dash-hero-side button {display:grid;place-items:center;height:37px;width:37px;background:#fff;color:#241b1e;border-radius:50%;font-size:28px;box-shadow:0 2px 8px #0003}
 .dash-hero-dots {display:flex;gap:8px;position:absolute;bottom:13px;left:50%;transform:translateX(-50%)}

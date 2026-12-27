@@ -74,10 +74,12 @@ export default function Dashboard() {
     .slice(0, 5);
 
   const slides = [
-    ["Build Today. Better Tomorrow.", "Plan, track and manage your construction projects in one place."],
-    ["Keep every site on track.", "Stay on top of tasks, materials and daily attendance."],
-    ["Know your project costs.", "Review budgets, expenses and progress as your projects grow."],
+    ["Build Today. Better Tomorrow.", "Plan, track and manage your construction projects in one place.", "sunset"],
+    ["Keep every site on track.", "Stay on top of tasks, materials and daily attendance.", "highrise"],
+    ["Know your project costs.", "Review budgets, expenses and progress as your projects grow.", "planning"],
   ];
+  const previousSlide = (slide + slides.length - 1) % slides.length;
+  const nextSlide = (slide + 1) % slides.length;
   const quickActions = [
     ["Add project", "Site", MdApartment],
     ["Parties", "Party", MdPersonAdd],
@@ -113,9 +115,9 @@ export default function Dashboard() {
         {canManage && <button className="ws-button" onClick={() => setShowModal(true)}>+ Create project</button>}</div>
       </header>
       <section className="dash-hero" aria-label="Construction workspace highlights">
-        <div className="dash-hero-side dash-hero-side--left"><button aria-label="Previous highlight" onClick={()=>setSlide((slide+slides.length-1)%slides.length)}><MdChevronLeft/></button></div>
-        <div className="dash-hero-main"><div className="dash-hero-copy"><h2>{slides[slide][0]}</h2><p>{slides[slide][1]}</p><a className="ws-button" href="#projects">Explore projects <MdArrowForward aria-hidden="true"/></a></div><div className="dash-hero-dots">{slides.map((_,i)=><button key={i} aria-label={`Show highlight ${i+1}`} aria-pressed={i===slide} onClick={()=>setSlide(i)}/>)}</div></div>
-        <div className="dash-hero-side dash-hero-side--right"><button aria-label="Next highlight" onClick={()=>setSlide((slide+1)%slides.length)}><MdChevronRight/></button></div>
+        <div className="dash-hero-side dash-hero-side--left" data-slide={slides[previousSlide][2]}><button aria-label="Previous highlight" onClick={()=>setSlide(previousSlide)}><MdChevronLeft/></button></div>
+        <div className="dash-hero-main" data-slide={slides[slide][2]}><div className="dash-hero-copy" aria-live="polite"><h2>{slides[slide][0]}</h2><p>{slides[slide][1]}</p><a className="ws-button" href="#projects">Explore projects <MdArrowForward aria-hidden="true"/></a></div><div className="dash-hero-dots">{slides.map((_,i)=><button key={i} aria-label={`Show highlight ${i+1}`} aria-pressed={i===slide} onClick={()=>setSlide(i)}/>)}</div></div>
+        <div className="dash-hero-side dash-hero-side--right" data-slide={slides[nextSlide][2]}><button aria-label="Next highlight" onClick={()=>setSlide(nextSlide)}><MdChevronRight/></button></div>
       </section>
       <div className="dash-metrics">
         {[

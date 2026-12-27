@@ -113,6 +113,21 @@ test("sign-in and server-confirmed project workflow through reports", async () =
   fill("Password", "a-valid-password");
   nav("Sign in");
   await screen.findByRole("heading", { name: /Good (morning|afternoon|evening), Test/ });
+  const carousel = screen.getByRole("region", { name: "Construction workspace highlights" });
+  const carouselFrames = () => [...carousel.querySelectorAll("[data-slide]")].map(frame => frame.dataset.slide);
+  expect(carouselFrames()).toEqual(["planning","sunset","highrise"]);
+  nav("Next highlight");
+  expect(carouselFrames()).toEqual(["sunset","highrise","planning"]);
+  expect(within(carousel).getByRole("heading",{name:"Keep every site on track."})).toBeInTheDocument();
+  nav("Next highlight");
+  expect(carouselFrames()).toEqual(["highrise","planning","sunset"]);
+  nav("Next highlight");
+  expect(carouselFrames()).toEqual(["planning","sunset","highrise"]);
+  nav("Show highlight 3");
+  expect(carouselFrames()).toEqual(["highrise","planning","sunset"]);
+  nav("Previous highlight");
+  expect(carouselFrames()).toEqual(["sunset","highrise","planning"]);
+
   expect(global.fetch).toHaveBeenCalledWith(
     "/api/auth/login",
     expect.objectContaining({ credentials: "same-origin" }),
