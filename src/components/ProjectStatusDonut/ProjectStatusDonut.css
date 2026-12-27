@@ -1,4 +1,9 @@
 .project-donut {
+  --chart-active: #27ae60;
+  --chart-upcoming: #f2994a;
+  --chart-overdue: #d32f2f;
+  --chart-hold: #718096;
+  --chart-completed: #2f80ed;
   align-content: start;
 }
 .project-donut__figure {
@@ -29,7 +34,7 @@
   min-height: 0;
   border-radius: 50%;
   padding: 7% 10%;
-  background: var(--paper);
+  background: var(--white);
   box-shadow: inset 0 0 0 1px var(--workspace-line);
   color: var(--workspace-ink);
 }
@@ -41,7 +46,7 @@
   padding: 0 5px 3px;
   border: 0;
   background: transparent;
-  color: var(--primary);
+  color: var(--workspace-accent);
   border-radius: 5px;
   min-width: 0;
   font: inherit;
@@ -97,7 +102,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 1px solid var(--workspace-control);
+  border: 1px solid #b9cbc5;
 }
 .project-donut__caption {
   text-align: center;

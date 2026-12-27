@@ -106,14 +106,14 @@ export default function Dashboard() {
         />
         <section className="ws-panel ws-financial-chart">
           <h2>Budget vs recorded expenses</h2>
-          <p className="ws-muted">Crimson: budget · Gold: expense entries</p>
+          <p className="ws-muted">Teal: budget · Amber: expense entries</p>
           {summaries.length ? (
             summaries.map((project) => (
               <div key={project.id} className="ws-record">
                 <strong>{project.name}</strong>
                 {[
                   [project.value, "Budget", ""],
-                  [project.spend, "Expenses", " ws-chart-bar--expense"],
+                  [project.spend, "Expenses", " ws-chart-bar--orange"],
                 ].map(([value, label, modifier]) => (
                   <div key={label} className="ws-chart-row">
                     <span>{label}</span>
