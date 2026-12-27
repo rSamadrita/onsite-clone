@@ -1,42 +1,49 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { v4 as uuid } from "uuid";
-
-const initialState = {
-  // keyed by projectId
-  byProject: {},
-};
-
+import { newId } from "../../utils/domain.mjs";
+import { deleteProject } from "./projectSlice";
+const statuses = ["not_started", "ongoing", "completed"];
 const taskSlice = createSlice({
   name: "tasks",
-  initialState,
+  initialState: { byProject: {} },
   reducers: {
-    addTask(state, action) {
-      const { projectId, ...data } = action.payload;
-      if (!state.byProject[projectId]) state.byProject[projectId] = [];
-      state.byProject[projectId].push({
-        id: uuid(),
-        status: "not_started",
-        createdAt: new Date().toISOString(),
+    addTask(state, { payload: { projectId, ...data } }) {
+      if (!data.title?.trim()) return;
+      (state.byProject[projectId] ||= []).push({
         ...data,
+        id: newId(),
+        status: statuses.includes(data.status) ? data.status : "not_started",
+        createdAt: new Date().toISOString(),
       });
     },
-    updateTaskStatus(state, action) {
-      const { projectId, taskId, status } = action.payload;
-      const list = state.byProject[projectId];
-      if (!list) return;
-      const task = list.find((t) => t.id === taskId);
-      if (task) task.status = status;
+    updateTask(state, { payload: { projectId, taskId, ...data } }) {
+      const task = state.byProject[projectId]?.find(
+        (item) => item.id === taskId,
+      );
+      if (task && data.title?.trim() && statuses.includes(data.status))
+        Object.assign(task, data);
     },
-    deleteTask(state, action) {
-      const { projectId, taskId } = action.payload;
-      if (state.byProject[projectId]) {
-        state.byProject[projectId] = state.byProject[projectId].filter(
-          (t) => t.id !== taskId
-        );
+    updateTaskStatus(state, { payload: { projectId, taskId, status } }) {
+      const task = state.byProject[projectId]?.find(
+        (item) => item.id === taskId,
+      );
+      if (task && statuses.includes(status)) {
+        task.status = status;
+        task.completedAt =
+          status === "completed" ? new Date().toISOString() : null;
       }
     },
+    deleteTask(state, { payload: { projectId, taskId } }) {
+      if (state.byProject[projectId])
+        state.byProject[projectId] = state.byProject[projectId].filter(
+          (task) => task.id !== taskId,
+        );
+    },
   },
+  extraReducers: (builder) =>
+    builder.addCase(deleteProject, (state, { payload }) => {
+      delete state.byProject[payload];
+    }),
 });
-
-export const { addTask, updateTaskStatus, deleteTask } = taskSlice.actions;
+export const { addTask, updateTask, updateTaskStatus, deleteTask } =
+  taskSlice.actions;
 export default taskSlice.reducer;

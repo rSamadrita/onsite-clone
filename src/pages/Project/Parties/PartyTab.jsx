@@ -1,150 +1,236 @@
-import "./PartyTab.css";
-
 import { useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { addParty } from "../../../redux/slices/partySlice";
-import PartyTable from "./PartyTable";
-import { MdClose } from "react-icons/md";
-
-const PARTY_TYPES = [
-  { label: "Client",             group: null },
-  { label: "Staff",              group: null },
-  { label: "Worker",             group: null },
-  { label: "Investor",           group: null },
-  { label: "Material Supplier",  group: "Vendor" },
-  { label: "Labour Contractor",  group: "Vendor" },
-  { label: "Equipment Supplier", group: "Vendor" },
+import { useDispatch, useSelector } from "react-redux";
+import {
+  addParty,
+  updateParty,
+  deleteParty,
+} from "../../../redux/slices/partySlice";
+import {
+  EMPTY_LIST,
+  transactionTotals,
+  money,
+} from "../../../utils/domain.mjs";
+import Dialog from "../../../components/Workspace/Dialog";
+const TYPES = [
+  "Client",
+  "Staff",
+  "Worker",
+  "Investor",
+  "Material Supplier",
+  "Labour Contractor",
+  "Equipment Supplier",
 ];
-
-// ─── Quick-add bottom sheet ───────────────────────────────────────────────────
-const QuickAddSheet = ({ onClose, projectId, autoId }) => {
+const blank = { type: TYPES[0], name: "", phone: "", email: "", address: "" };
+export default function PartyTab({ projectId }) {
   const dispatch = useDispatch();
-  const [type, setType]   = useState("Client");
-  const [name, setName]   = useState("");
-  const [phone, setPhone] = useState("");
-
-  const save = () => {
-    if (!name.trim())  { alert("Party Name is required.");  return; }
-    if (!phone.trim()) { alert("Phone Number is required."); return; }
-    dispatch(addParty({
-      id:           Date.now(),
-      projectId:    projectId || null,
-      type,
-      partyId:      String(autoId),
-      name:         name.trim(),
-      phone:        "+91 " + phone.trim(),
-      email:        "",
-      fatherName:   "",
-      dateOfJoining:"",
-      address:      "",
-      aadharNumber: "",
-      panNumber:    "",
-      balance:      0,
-      createdAt:    new Date().toISOString(),
-    }));
-    onClose();
+  const all = useSelector((state) => state.parties.parties);
+  const transactions = useSelector(
+    (state) => state.transactions.byProject[projectId] || EMPTY_LIST,
+  );
+  const parties = all.filter(
+    (party) => !party.projectId || String(party.projectId) === projectId,
+  );
+  const [form, setForm] = useState(blank);
+  const [query, setQuery] = useState("");
+  const [type, setType] = useState("All");
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(null);
+  const shown = parties.filter(
+    (party) =>
+      (type === "All" || party.type === type) &&
+      [party.name, party.phone, party.email].some((value) =>
+        String(value || "")
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      ),
+  );
+  const change = (event) =>
+    setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
+  const submit = (event) => {
+    event.preventDefault();
+    setError("");
+    if (!form.name.trim() || !/^\+?[\d\s().-]{7,20}$/.test(form.phone.trim()))
+      return setError("Enter a name and valid phone number.");
+    const data = {
+      ...form,
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+      address: form.address.trim(),
+      projectId: form.id ? form.projectId : projectId,
+    };
+    dispatch(
+      form.id
+        ? updateParty(data)
+        : addParty({ ...data, createdAt: new Date().toISOString() }),
+    );
+    setForm(blank);
   };
-
   return (
-    <div className="qa-overlay" onClick={onClose}>
-      <div className="qa-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="qa-handle" />
-
-        <div className="qa-header">
-          <h3>Add Party</h3>
-          <button className="qa-close" onClick={onClose}><MdClose /></button>
+    <section className="ws-panel">
+      <h2>Parties and contacts</h2>
+      <p className="ws-muted">
+        Manage project contacts. Do not store government identifiers or
+        confidential personal data in this local prototype.
+      </p>
+      <div className="ws-split">
+        <div className="ws-panel">
+          <h3>{form.id ? "Edit party" : "New party"}</h3>
+          {error && (
+            <p className="ws-error" role="alert">
+              {error}
+            </p>
+          )}
+          <form className="ws-form" onSubmit={submit}>
+            <label>
+              Party type
+              <select name="type" value={form.type} onChange={change}>
+                {TYPES.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Name
+              <input name="name" required value={form.name} onChange={change} />
+            </label>
+            <label>
+              Phone
+              <input
+                name="phone"
+                type="tel"
+                required
+                value={form.phone}
+                onChange={change}
+              />
+            </label>
+            <label>
+              Email
+              <input
+                name="email"
+                type="email"
+                value={form.email || ""}
+                onChange={change}
+              />
+            </label>
+            <label>
+              Address
+              <textarea
+                rows={2}
+                name="address"
+                value={form.address || ""}
+                onChange={change}
+              />
+            </label>
+            <div className="ws-actions">
+              <button className="ws-button" type="submit">
+                Save party
+              </button>
+              {form.id && (
+                <button
+                  className="ws-button ws-button--secondary"
+                  type="button"
+                  onClick={() => setForm(blank)}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
         </div>
-
-        {/* Party type pills */}
-        <p className="qa-label">Party Type</p>
-        <div className="qa-type-grid">
-          {PARTY_TYPES.filter((t) => !t.group).map((t) => (
-            <button
-              key={t.label}
-              className={`qa-type-pill ${type === t.label ? "qa-type-pill--active" : ""}`}
-              onClick={() => setType(t.label)}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="ws-panel">
+          <h3>Contact directory</h3>
+          <div className="ws-toolbar">
+            <label className="ws-field">
+              Search
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <label className="ws-field">
+              Party type
+              <select value={type} onChange={(e) => setType(e.target.value)}>
+                {["All", ...TYPES].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {shown.length ? (
+            <div className="ws-list">
+              {shown.map((party) => {
+                const totals = transactionTotals(
+                  transactions.filter(
+                    (record) =>
+                      record.partyId != null &&
+                      record.partyId !== "" &&
+                      String(record.partyId) === String(party.id),
+                  ),
+                );
+                return (
+                  <article key={party.id} className="ws-record">
+                    <div className="ws-heading">
+                      <h3>{party.name}</h3>
+                      <span className="ws-chip">{party.type}</span>
+                    </div>
+                    <p>{party.phone}</p>
+                    {party.email && <p>{party.email}</p>}
+                    {party.address && <p>{party.address}</p>}
+                    <p className="ws-muted">
+                      Project cash in: {money(totals.income)} · Cash out:{" "}
+                      {money(totals.outflow)}
+                    </p>
+                    <div className="ws-actions">
+                      <button
+                        className="ws-button ws-button--secondary"
+                        onClick={() => setForm({ ...blank, ...party })}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="ws-button ws-button--danger"
+                        onClick={() => setDeleting(party)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="ws-empty">No matching parties.</p>
+          )}
         </div>
-        <p className="qa-group-label">Vendor</p>
-        <div className="qa-type-grid">
-          {PARTY_TYPES.filter((t) => t.group === "Vendor").map((t) => (
-            <button
-              key={t.label}
-              className={`qa-type-pill ${type === t.label ? "qa-type-pill--active" : ""}`}
-              onClick={() => setType(t.label)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Name */}
-        <p className="qa-label">Party Name *</p>
-        <input
-          className="qa-input"
-          placeholder="e.g. Ramesh Kumar"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-        />
-
-        {/* Phone */}
-        <p className="qa-label">Phone Number *</p>
-        <div className="qa-phone-row">
-          <span className="qa-country">🇮🇳 +91</span>
-          <input
-            className="qa-input qa-phone-input"
-            placeholder="9876543210"
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-        </div>
-
-        <button className="qa-save-btn" onClick={save}>
-          Save Party
-        </button>
       </div>
-    </div>
-  );
-};
-
-// ─── PartyTab ─────────────────────────────────────────────────────────────────
-const PartyTab = ({ projectId }) => {
-  const parties = useSelector((state) =>
-    state.parties.parties.filter(
-      (p) => !p.projectId || p.projectId === projectId
-    )
-  );
-  const autoId = parties.length + 1;
-
-  const [showSheet, setShowSheet] = useState(false);
-
-  return (
-    <div className="party-tab">
-      <div className="party-tab-toolbar">
-        <button
-          className="party-tab-add-btn"
-          onClick={() => setShowSheet(true)}
-        >
-          + Add Party
-        </button>
-      </div>
-
-      <PartyTable parties={parties} />
-
-      {showSheet && (
-        <QuickAddSheet
-          projectId={projectId}
-          autoId={autoId}
-          onClose={() => setShowSheet(false)}
-        />
+      {deleting && (
+        <Dialog title="Delete party?" onClose={() => setDeleting(null)}>
+          <p>
+            Remove {deleting.name} from the directory? Existing transactions
+            will remain in the project.
+          </p>
+          <div className="ws-actions">
+            <button
+              className="ws-button ws-button--secondary"
+              onClick={() => setDeleting(null)}
+            >
+              Cancel
+            </button>
+            <button
+              className="ws-button ws-button--danger"
+              onClick={() => {
+                dispatch(deleteParty(deleting.id));
+                if (form.id === deleting.id) setForm(blank);
+                setDeleting(null);
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </Dialog>
       )}
-    </div>
+    </section>
   );
-};
-
-export default PartyTab;
+}

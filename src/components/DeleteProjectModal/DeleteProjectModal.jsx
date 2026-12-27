@@ -1,43 +1,25 @@
-import "./DeleteProjectModal.css";
+import Dialog from "../Workspace/Dialog";
 
-const DeleteProjectModal = ({ onCancel, onDelete }) => {
+export default function DeleteProjectModal({
+  projectName,
+  onCancel,
+  onDelete,
+}) {
   return (
-    <div className="delete-overlay">
-
-      <div className="delete-modal">
-
-        <div className="delete-icon">
-          🗑️
-        </div>
-
-        <h2>Delete Project?</h2>
-
-        <p>
-          This action cannot be undone.
-        </p>
-
-        <div className="delete-buttons">
-
-          <button
-            className="cancel-delete"
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-
-          <button
-            className="confirm-delete"
-            onClick={onDelete}
-          >
-            Delete
-          </button>
-
-        </div>
-
+    <Dialog title="Delete project?" onClose={onCancel}>
+      <p>
+        This permanently removes {projectName || "the project"} and its
+        project-specific tasks, parties, attendance, materials, transactions and
+        records from this local workspace.
+      </p>
+      <div className="ws-actions">
+        <button className="ws-button ws-button--secondary" onClick={onCancel}>
+          Cancel
+        </button>
+        <button className="ws-button ws-button--danger" onClick={onDelete}>
+          Delete project
+        </button>
       </div>
-
-    </div>
+    </Dialog>
   );
-};
-
-export default DeleteProjectModal;
+}

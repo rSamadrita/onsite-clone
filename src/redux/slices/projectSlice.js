@@ -1,12 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { loadProjects } from "../../utils/storage";
-import { v4 as uuid } from "uuid";
+import { newId } from "../../utils/domain.mjs";
 
-// Fallback: if the new unified state isn't in localStorage yet (first run after
-// upgrade), seed from the legacy key so no data is lost.
+// Legacy project migration is handled in the account-scoped storage module.
 const initialState = {
   currentProject: null,
-  projects: loadProjects(),
+  projects: [],
 };
 
 const projectSlice = createSlice({
@@ -16,15 +14,24 @@ const projectSlice = createSlice({
 
   reducers: {
     addProject(state, action) {
+      if (
+        !action.payload.name?.trim() ||
+        !action.payload.address?.trim() ||
+        !action.payload.startDate ||
+        (action.payload.endDate &&
+          action.payload.endDate < action.payload.startDate)
+      )
+        return;
       const project = {
-        id: uuid(),
-        name: action.payload.name,
-        address: action.payload.address,
-        latitude: action.payload.latitude || null,
-        longitude: action.payload.longitude || null,
+        id: newId(),
+        name: action.payload.name.trim(),
+        address: action.payload.address.trim(),
+        latitude: action.payload.latitude ?? null,
+        longitude: action.payload.longitude ?? null,
         startDate: action.payload.startDate,
         endDate: action.payload.endDate,
-        value: action.payload.value || "",
+        value: Math.max(0, Number(action.payload.value) || 0),
+        status: "active",
         createdAt: new Date().toISOString(),
       };
 
@@ -32,14 +39,19 @@ const projectSlice = createSlice({
     },
 
     deleteProject(state, action) {
+      if (
+        state.currentProject?.id === action.payload ||
+        state.currentProject === action.payload
+      )
+        state.currentProject = null;
       state.projects = state.projects.filter(
-        (project) => project.id !== action.payload
+        (project) => project.id !== action.payload,
       );
     },
 
     updateProject(state, action) {
       const index = state.projects.findIndex(
-        (project) => project.id === action.payload.id
+        (project) => project.id === action.payload.id,
       );
 
       if (index !== -1) {

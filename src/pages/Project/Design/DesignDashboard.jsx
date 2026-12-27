@@ -1,5 +1,4 @@
-import './DesignDashboard.css';
-
-const DesignDashboard = () => <section className="page-design-dashboard"><h2>Design Dashboard</h2></section>;
-
-export default DesignDashboard;
+import RecordRegister from "../../../components/Workspace/RecordRegister";
+export default function DesignDashboard({ projectId }) {
+  return <RecordRegister projectId={projectId} group="design" />;
+}

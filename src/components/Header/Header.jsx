@@ -1,30 +1,25 @@
 import "./Header.css";
 import { HiOutlineMenu } from "react-icons/hi";
-
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { toggleSidebar } from "../../redux/slices/uiSlice";
 
-const Header = () => {
+export default function Header() {
   const dispatch = useDispatch();
-
+  const open = useSelector((state) => state.ui.sidebarOpen);
   return (
     <header className="header">
-
       <div className="left">
-
-        <HiOutlineMenu
+        <button
+          type="button"
           className="menu"
+          aria-label="Toggle navigation"
+          aria-expanded={open}
           onClick={() => dispatch(toggleSidebar())}
-        />
-
-        <h2 className="header-title">
-          OnSite
-        </h2>
-
+        >
+          <HiOutlineMenu />
+        </button>
+        <h2 className="header-title">Site Workspace</h2>
       </div>
-
     </header>
   );
-};
-
-export default Header;
+}

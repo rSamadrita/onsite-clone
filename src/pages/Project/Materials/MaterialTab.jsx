@@ -1,200 +1,358 @@
-import "./MaterialTab.css";
-
 import { useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { addMaterial, updateStock } from "../../../redux/slices/materialSlice";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  addMaterial,
+  recordMovement,
+  MOVEMENT_TYPES,
+} from "../../../redux/slices/materialSlice";
+import {
+  EMPTY_LIST,
+  dateKey,
+  displayDate,
+  positiveAmount,
+} from "../../../utils/domain.mjs";
+import { downloadCsv } from "../../../utils/download";
 
-const SUB_TABS = ["Inventory", "Request", "Received", "Used"];
-
-const SHEET_ACTIONS = [
-  { label: "+ Request",           color: "#ede7f6", textColor: "#5c35c9" },
-  { label: "+ Received",          color: "#e8f5e9", textColor: "#2e7d32" },
-  { label: "+ Purchased",         color: "#ede7f6", textColor: "#5c35c9" },
-  { label: "+ Used",              color: "#fce4ec", textColor: "#c2185b" },
-  { label: "+ Subcon Issued",     color: "#ede7f6", textColor: "#5c35c9" },
-  { label: "+ Material Transfer", color: "#ede7f6", textColor: "#5c35c9" },
-];
-
-const AddMaterialForm = ({ onSave, onClose }) => {
-  const [name, setName] = useState("");
-  const [unit, setUnit] = useState("");
-  const [qty, setQty] = useState(0);
-
-  const handleSave = () => {
-    if (!name.trim()) { alert("Material name is required."); return; }
-    onSave({ name: name.trim(), unit: unit.trim(), inStock: Number(qty) });
-  };
-
-  return (
-    <div className="bottom-sheet-overlay" onClick={onClose}>
-      <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-handle" />
-        <p className="sheet-title">Add Material</p>
-        <div className="mat-form">
-          <label>Material Name *</label>
-          <input placeholder="e.g. Bricks" value={name} onChange={(e) => setName(e.target.value)} />
-          <label>Unit</label>
-          <input placeholder="e.g. numbers, bags, pcs" value={unit} onChange={(e) => setUnit(e.target.value)} />
-          <label>Opening Stock</label>
-          <input type="number" value={qty} onChange={(e) => setQty(e.target.value)} />
-          <button className="mat-save-btn" onClick={handleSave}>Save</button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const MaterialTab = ({ projectId }) => {
+export default function MaterialTab({ projectId }) {
   const dispatch = useDispatch();
   const materials = useSelector(
-    (state) => state.materials.byProject[projectId] || []
+    (state) => state.materials.byProject[projectId] || EMPTY_LIST,
   );
-
-  const [activeTab, setActiveTab] = useState("Inventory");
+  const movements = useSelector(
+    (state) => state.materials.movements?.[projectId] || EMPTY_LIST,
+  );
+  const projects = useSelector((state) => state.projects.projects);
+  const otherProjects = projects.filter(
+    (project) => String(project.id) !== projectId,
+  );
+  const [newMaterial, setNewMaterial] = useState({
+    name: "",
+    unit: "",
+    inStock: "0",
+  });
+  const [form, setForm] = useState({
+    materialId: "",
+    type: "Received",
+    quantity: "",
+    date: dateKey(),
+    note: "",
+    destinationId: "",
+  });
+  const [error, setError] = useState("");
+  const [moveError, setMoveError] = useState("");
   const [search, setSearch] = useState("");
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [addFormOpen, setAddFormOpen] = useState(false);
-
-  const filtered = materials.filter((m) =>
-    m.name.toLowerCase().includes(search.toLowerCase())
+  const [filter, setFilter] = useState("All");
+  const selected = materials.find((item) => item.id === form.materialId);
+  const outgoing = ["Used", "Subcontractor issue", "Transfer"].includes(
+    form.type,
   );
-
-  const handleAddMaterial = (data) => {
-    dispatch(addMaterial({ projectId, ...data }));
-    setAddFormOpen(false);
+  const change = (event) =>
+    setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
+  const add = (event) => {
+    event.preventDefault();
+    setError("");
+    const { name, unit, inStock } = newMaterial;
+    if (
+      !name.trim() ||
+      !unit.trim() ||
+      !Number.isFinite(Number(inStock)) ||
+      Number(inStock) < 0
+    )
+      return setError("Enter a name, unit and non-negative opening stock.");
+    if (
+      materials.some(
+        (item) =>
+          item.name.trim().toLowerCase() === name.trim().toLowerCase() &&
+          String(item.unit || "")
+            .trim()
+            .toLowerCase() === unit.trim().toLowerCase(),
+      )
+    )
+      return setError("That material and unit already exist.");
+    dispatch(
+      addMaterial({
+        projectId,
+        name: name.trim(),
+        unit: unit.trim(),
+        inStock: Number(inStock),
+      }),
+    );
+    setNewMaterial({ name: "", unit: "", inStock: "0" });
   };
-
-  const handleStock = (materialId, delta) => {
-    dispatch(updateStock({ projectId, materialId, delta }));
+  const saveMovement = (event) => {
+    event.preventDefault();
+    setMoveError("");
+    if (!selected || !positiveAmount(form.quantity) || !form.date)
+      return setMoveError("Select a material, date and positive quantity.");
+    if (outgoing && Number(form.quantity) > Number(selected.inStock))
+      return setMoveError("Insufficient stock for this movement.");
+    if (
+      form.type === "Transfer" &&
+      !otherProjects.some(
+        (project) => String(project.id) === form.destinationId,
+      )
+    )
+      return setMoveError("Select a receiving project.");
+    dispatch(
+      recordMovement({
+        ...form,
+        projectId,
+        quantity: Number(form.quantity),
+        destinationId: form.type === "Transfer" ? form.destinationId : null,
+      }),
+    );
+    setForm((prev) => ({ ...prev, quantity: "", note: "" }));
   };
-
+  const visible = materials.filter((item) =>
+    item.name.toLowerCase().includes(search.toLowerCase()),
+  );
+  const logs = movements.filter(
+    (item) => filter === "All" || item.type === filter,
+  );
+  const getProject = (id) =>
+    projects.find((project) => String(project.id) === String(id))?.name ||
+    "Removed project";
   return (
-    <div className="material-tab">
-      {/* Sub-tabs */}
-      <div className="mat-subtabs">
-        {SUB_TABS.map((tab) => (
-          <button
-            key={tab}
-            className={`mat-subtab-btn ${activeTab === tab ? "active" : ""}`}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === "Inventory" && (
-        <div className="mat-content">
-          {/* Search + Add */}
-          <div className="mat-toolbar">
-            <div className="mat-search">
-              <span className="mat-search-icon">🔍</span>
-              <input
-                placeholder="Search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+    <section className="ws-panel">
+      <h2>Inventory and material movements</h2>
+      <div className="ws-split">
+        <div className="ws-panel">
+          <h3>Add material</h3>
+          {error && (
+            <p className="ws-error" role="alert">
+              {error}
+            </p>
+          )}
+          <form className="ws-form" onSubmit={add}>
+            {[
+              ["name", "Material name"],
+              ["unit", "Unit"],
+              ["inStock", "Opening quantity"],
+            ].map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  name={key}
+                  required
+                  type={key === "inStock" ? "number" : "text"}
+                  min={key === "inStock" ? 0 : undefined}
+                  step={key === "inStock" ? "any" : undefined}
+                  value={newMaterial[key]}
+                  onChange={(e) =>
+                    setNewMaterial((prev) => ({
+                      ...prev,
+                      [key]: e.target.value,
+                    }))
+                  }
+                />
+              </label>
+            ))}
+            <button className="ws-button">Add material</button>
+          </form>
+        </div>
+        <div className="ws-panel">
+          <div className="ws-heading">
+            <h3>Current stock</h3>
             <button
-              className="mat-add-btn"
-              onClick={() => setAddFormOpen(true)}
+              className="ws-button ws-button--secondary"
+              disabled={!visible.length}
+              onClick={() =>
+                downloadCsv("inventory.csv", [
+                  ["Material", "Unit", "In stock"],
+                  ...visible.map((item) => [
+                    item.name,
+                    item.unit,
+                    item.inStock,
+                  ]),
+                ])
+              }
             >
-              + Add Material
+              CSV
             </button>
           </div>
-
-          {/* Column headers */}
-          {filtered.length > 0 && (
-            <div className="mat-list-header">
-              <span className="mat-list-header-label">OTHERS</span>
-              <span className="mat-list-header-label">IN STOCK</span>
-            </div>
-          )}
-
-          {/* Material rows */}
-          {filtered.length === 0 ? (
-            <div className="mat-empty">
-              <p>No materials yet. Tap + Add Material to get started.</p>
+          <label className="ws-field">
+            Search inventory
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          {visible.length ? (
+            <div className="ws-table-wrap">
+              <table className="ws-table">
+                <thead>
+                  <tr>
+                    <th>Material</th>
+                    <th>Unit</th>
+                    <th>In stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.name}</td>
+                      <td>{item.unit || "—"}</td>
+                      <td>
+                        {Number(item.inStock || 0).toLocaleString("en-IN")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
-            <div className="mat-list">
-              {filtered.map((m) => (
-                <div className="mat-row" key={m.id}>
-                  <div className="mat-row-info">
-                    <span className="mat-name">{m.name}</span>
-                    {m.unit && <span className="mat-unit">{m.unit}</span>}
-                  </div>
-                  <div className="mat-stock-ctrl">
-                    <button
-                      className="stock-btn minus"
-                      onClick={() => handleStock(m.id, -1)}
-                    >
-                      −
-                    </button>
-                    <span className="stock-val">{m.inStock}</span>
-                    <button
-                      className="stock-btn plus"
-                      onClick={() => handleStock(m.id, 1)}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <p className="ws-empty">No matching materials.</p>
           )}
         </div>
-      )}
-
-      {activeTab !== "Inventory" && (
-        <div className="mat-content">
-          <div className="mat-empty">
-            <p>No {activeTab.toLowerCase()} records yet.</p>
-          </div>
-        </div>
-      )}
-
-      {/* FAB */}
-      <button className="mat-fab" onClick={() => setSheetOpen(true)}>
-        +
-      </button>
-
-      {/* Action bottom sheet */}
-      {sheetOpen && (
-        <div className="bottom-sheet-overlay" onClick={() => setSheetOpen(false)}>
-          <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-handle" />
-            <p className="sheet-title">Material</p>
-            <div className="mat-sheet-grid">
-              {SHEET_ACTIONS.map((a) => (
-                <button
-                  key={a.label}
-                  className="mat-sheet-btn"
-                  style={{ background: a.color, color: a.textColor }}
-                  onClick={() => {
-                    setSheetOpen(false);
-                    if (a.label === "+ Received" || a.label === "+ Purchased") {
-                      setAddFormOpen(true);
-                    }
-                  }}
+      </div>
+      <div className="ws-split">
+        <div className="ws-panel">
+          <h3>Record material movement</h3>
+          <p className="ws-muted">
+            Requests do not alter stock. Received and purchased increase stock;
+            usage, issues and transfers reduce it.
+          </p>
+          {moveError && (
+            <p role="alert" className="ws-error">
+              {moveError}
+            </p>
+          )}
+          <form className="ws-form" onSubmit={saveMovement}>
+            <label>
+              Material
+              <select
+                required
+                name="materialId"
+                value={form.materialId}
+                onChange={change}
+              >
+                <option value="">Select material</option>
+                {materials.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.unit})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Movement
+              <select name="type" value={form.type} onChange={change}>
+                {MOVEMENT_TYPES.map((item) => (
+                  <option
+                    key={item}
+                    disabled={item === "Transfer" && !otherProjects.length}
+                  >
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Quantity
+              <input
+                required
+                name="quantity"
+                type="number"
+                min="0.000001"
+                step="any"
+                value={form.quantity}
+                onChange={change}
+              />
+            </label>
+            <label>
+              Date
+              <input
+                required
+                name="date"
+                type="date"
+                value={form.date}
+                onChange={change}
+              />
+            </label>
+            {form.type === "Transfer" && (
+              <label>
+                Receiving project
+                <select
+                  required
+                  name="destinationId"
+                  value={form.destinationId}
+                  onChange={change}
                 >
-                  {a.label}
-                </button>
+                  <option value="">Select destination</option>
+                  {otherProjects.map((project) => (
+                    <option value={project.id} key={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              Reference / note
+              <input name="note" value={form.note} onChange={change} />
+            </label>
+            <button className="ws-button" disabled={!materials.length}>
+              Save movement
+            </button>
+          </form>
+        </div>
+        <div className="ws-panel">
+          <div className="ws-heading">
+            <h3>Movement history</h3>
+            <button
+              className="ws-button ws-button--secondary"
+              disabled={!logs.length}
+              onClick={() =>
+                downloadCsv("material-movements.csv", [
+                  ["Date", "Material", "Type", "Quantity", "Unit", "Note"],
+                  ...logs.map((item) => [
+                    item.date,
+                    item.materialName,
+                    item.type,
+                    item.quantity,
+                    item.unit,
+                    item.note,
+                  ]),
+                ])
+              }
+            >
+              CSV
+            </button>
+          </div>
+          <label className="ws-field">
+            Filter
+            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+              {["All", ...MOVEMENT_TYPES, "Transfer received"].map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+          {logs.length ? (
+            <div className="ws-list">
+              {logs.map((item) => (
+                <article className="ws-record" key={item.id}>
+                  <strong>
+                    {item.materialName} · {item.quantity} {item.unit}
+                  </strong>
+                  <span className="ws-chip">{item.type}</span>
+                  <p className="ws-muted">
+                    {displayDate(item.date)}
+                    {item.destinationId
+                      ? ` · To ${getProject(item.destinationId)}`
+                      : item.sourceId
+                        ? ` · From ${getProject(item.sourceId)}`
+                        : ""}
+                  </p>
+                  {item.note && <p>{item.note}</p>}
+                </article>
               ))}
             </div>
-          </div>
+          ) : (
+            <p className="ws-empty">No matching material movements.</p>
+          )}
         </div>
-      )}
-
-      {/* Add material form */}
-      {addFormOpen && (
-        <AddMaterialForm
-          onSave={handleAddMaterial}
-          onClose={() => setAddFormOpen(false)}
-        />
-      )}
-    </div>
+      </div>
+    </section>
   );
-};
-
-export default MaterialTab;
+}
