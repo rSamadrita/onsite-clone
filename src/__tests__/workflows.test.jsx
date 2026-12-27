@@ -112,7 +112,7 @@ test("sign-in and server-confirmed project workflow through reports", async () =
   fill("Email address", "test@example.com");
   fill("Password", "a-valid-password");
   nav("Sign in");
-  await screen.findByRole("heading", { name: "Hello, Test User" });
+  await screen.findByRole("heading", { name: /Good (morning|afternoon|evening), Test/ });
   expect(global.fetch).toHaveBeenCalledWith(
     "/api/auth/login",
     expect.objectContaining({ credentials: "same-origin" }),

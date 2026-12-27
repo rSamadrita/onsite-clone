@@ -241,7 +241,7 @@ export default function RecordRegister({ projectId, group }) {
               <div className="ws-heading">
                 <h3>{record[config.heading]}</h3>
                 {record.status && (
-                  <span className="ws-chip">{record.status}</span>
+                  <span className="ws-chip" data-status={record.status}>{record.status}</span>
                 )}
               </div>
               {config.fields

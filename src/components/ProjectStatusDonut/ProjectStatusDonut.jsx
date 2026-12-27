@@ -62,6 +62,8 @@ export default function ProjectStatusDonut({
               <strong>{total.toLocaleString("en-IN")}</strong>
               <span>Total projects</span>
             </button>
+          </div>
+        </div>
             <ul className="project-donut__stats">
               {data.map(({ label, count, color }) => (
                 <li key={label}>
@@ -82,8 +84,6 @@ export default function ProjectStatusDonut({
                 </li>
               ))}
             </ul>
-          </div>
-        </div>
         <figcaption className="ws-muted project-donut__caption">
           Select a status to filter your project list.
         </figcaption>

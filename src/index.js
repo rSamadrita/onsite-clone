@@ -9,6 +9,7 @@ import "./styles/globals.css";
 import "./styles/variables.css";
 import "./styles/responsive.css";
 import "./styles/workspace.css";
+import "./styles/colorful.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 

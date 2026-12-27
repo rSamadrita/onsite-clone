@@ -68,12 +68,12 @@ export default function Operations({projectId}){
       <p className="ws-muted">Reconciliation highlights overages for review. These values are not bank payments or inventory movements; those remain separately recorded in the existing modules.</p>
     </section>
     <section className="ws-panel">
-      <nav className="ws-tabs ops-tabs" aria-label="Operations sections">{SECTIONS.map(x=><button className={"ws-button"+(section===x?"":" ws-button--secondary")} aria-pressed={section===x} key={x} onClick={()=>{setSection(x);setGroup(GROUPS.find(k=>OPERATIONS[k].section===x));setStatus("All");setQuery("");setError("");}}>{x}</button>)}</nav>
+      <nav className="ws-tabs ops-tabs" aria-label="Operations sections">{SECTIONS.map(x=><button className={"ws-button"+(section===x?"":" ws-button--secondary")} aria-pressed={section===x} data-tone={x} key={x} onClick={()=>{setSection(x);setGroup(GROUPS.find(k=>OPERATIONS[k].section===x));setStatus("All");setQuery("");setError("");}}>{x}</button>)}</nav>
       <div className="ws-heading"><label className="ws-field">Register<select value={group} onChange={e=>{setGroup(e.target.value);setQuery("");setError("");}}>{GROUPS.filter(k=>OPERATIONS[k].section===section).map(k=><option key={k} value={k}>{OPERATIONS[k].name}</option>)}</select></label>{config.writers.includes(role)&&<button className="ws-button" onClick={()=>setEditor({})}>+ Add entry</button>}</div>
       {error&&<p role="alert" className="ws-error">{error}</p>}
       <div className="ws-toolbar"><label className="ws-field">Search<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="ws-field">Status<select value={status} onChange={e=>setStatus(e.target.value)}>{["All","Draft","Submitted","Approved","Rejected","Cancelled"].map(x=><option key={x}>{x}</option>)}</select></label><button className="ws-button ws-button--secondary" disabled={!records.length} onClick={()=>downloadCsv(group+".csv",[[...config.fields.map(f=>f.label),"Status","Calculated amount (INR)"],...records.map(r=>[...config.fields.map(f=>resolve(f,r)),r.status,amount(group,r)])])}>Export CSV</button></div>
       {records.length===0?<p className="ws-empty">No matching entries.</p>:<div className="ws-list">{records.map(r=><article className="ws-record" key={r.id}>
-        <div className="ws-heading"><h3>{r.title}</h3><span className="ws-chip">{r.status}</span></div>
+        <div className="ws-heading"><h3>{r.title}</h3><span className="ws-chip" data-status={r.status}>{r.status}</span></div>
         <dl className="ops-details">{config.fields.filter(f=>f.name!=="title"&&f.type!=="url").map(f=><div key={f.name}><dt>{f.label}</dt><dd>{resolve(f,r)|| (resolve(f,r)===0?0:"—")}</dd></div>)}</dl>
         {amount(group,r)!==null&&<p><strong>Calculated amount: {money(amount(group,r))}</strong></p>}
         {safeHttpUrl(r.url)&&<a href={safeHttpUrl(r.url)} target="_blank" rel="noopener noreferrer">Open evidence link</a>}

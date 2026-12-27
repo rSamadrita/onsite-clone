@@ -1,6 +1,9 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { MdApartment, MdAccountBalanceWallet, MdCurrencyRupee, MdGroups, MdPersonAdd, MdFactCheck, MdInventory2, MdTaskAlt, MdReceiptLong, MdCalendarToday, MdArrowForward, MdChevronLeft, MdChevronRight } from "react-icons/md";
+import BudgetTrend from "./BudgetTrend";
+import Dialog from "../../components/Workspace/Dialog";
 import { deleteProject } from "../../redux/slices/projectSlice";
 import {
   dateKey,
@@ -17,6 +20,15 @@ import ProjectStatusDonut, { PROJECT_STATUSES } from "../../components/ProjectSt
 
 export default function Dashboard() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params,setParams] = useSearchParams();
+  const module = ["Party","Attendance","Inventory","Task","Transaction"].includes(params.get("module")) ? params.get("module") : "";
+  const [selectedProject,setSelectedProject] = useState("");
+  const [slide,setSlide] = useState(0);
+  useEffect(() => {
+    if (location.hash === "#projects") document.getElementById("projects")?.scrollIntoView?.({block:"start"});
+  }, [location.hash]);
   const projects = useSelector((state) => state.projects.projects);
   const transactions = useSelector((state) => state.transactions.byProject);
   const attendance = useSelector((state) => state.attendance.byProject);
@@ -51,17 +63,6 @@ export default function Dashboard() {
       ) &&
       (status === "All" || projectStatus(project, today) === status),
   );
-  const summaries = projects.map((project) => ({
-    ...project,
-    spend: transactionTotals(transactions[project.id]).expenses,
-  }));
-  const chartMax = Math.max(
-    1,
-    ...summaries.flatMap((project) => [
-      Number(project.value) || 0,
-      project.spend,
-    ]),
-  );
   const statuses = PROJECT_STATUSES;
   const upcoming = projects
     .flatMap((project) =>
@@ -72,70 +73,67 @@ export default function Dashboard() {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 5);
 
+  const slides = [
+    ["Build Today. Better Tomorrow.", "Plan, track and manage your construction projects in one place."],
+    ["Keep every site on track.", "Stay on top of tasks, materials and daily attendance."],
+    ["Know your project costs.", "Review budgets, expenses and progress as your projects grow."],
+  ];
+  const quickActions = [
+    ["Add project", "Site", MdApartment],
+    ["Parties", "Party", MdPersonAdd],
+    ["Attendance", "Attendance", MdFactCheck],
+    ["Materials", "Inventory", MdInventory2],
+    ["Tasks", "Task", MdTaskAlt],
+    ["Transactions", "Transaction", MdReceiptLong],
+  ];
+  const todaysActivity = projects.flatMap(project => {
+    const present = Object.values(attendance[project.id]?.records?.[today] || {}).filter(v => v === "present").length;
+    const todaysTransactions = (transactions[project.id] || []).filter(t => dateKey(t.date || t.createdAt || "") === today);
+    const due = (tasks[project.id] || []).filter(t => t.dueDate === today && t.status !== "completed");
+    return [
+      ...(present ? [{project,tab:"Attendance",title:`${present} workers marked present`}] : []),
+      ...(todaysTransactions.length ? [{project,tab:"Transaction",title:`${todaysTransactions.length} transactions recorded`}] : []),
+      ...(due.length ? [{project,tab:"Task",title:`${due.length} tasks due today`}] : []),
+    ];
+  }).slice(0,5);
+  const closePicker = () => { setSelectedProject(""); setParams({}); };
+  const openModule = tab => {
+    if (projects.length === 1) navigate(`/project/${projects[0].id}?tab=${tab}`);
+    else {setSelectedProject("");setParams({module:tab});}
+  };
+
   return (
-    <div className="ws-page">
-      <header className="ws-heading">
+    <div className="ws-page ws-dashboard-page">
+      <header className="ws-heading dash-heading">
         <div>
-          <h1>Hello, {user?.name || "there"}</h1>
-          <p>{displayDate(today)} · Your project workspace</p>
+          <h1>{new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening"}, {user?.name?.split(" ")[0] || "there"} <span aria-hidden="true">👋</span></h1>
+          <p>Here's what's happening with your projects today.</p>
         </div>
-        {canManage && (
-          <button className="ws-button" onClick={() => setShowModal(true)}>
-            + Create project
-          </button>
-        )}
+        <div className="dash-heading-actions"><span className="dash-date"><MdCalendarToday aria-hidden="true"/>{new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span>
+        {canManage && <button className="ws-button" onClick={() => setShowModal(true)}>+ Create project</button>}</div>
       </header>
-      <div className="ws-grid">
+      <section className="dash-hero" aria-label="Construction workspace highlights">
+        <div className="dash-hero-side dash-hero-side--left"><button aria-label="Previous highlight" onClick={()=>setSlide((slide+slides.length-1)%slides.length)}><MdChevronLeft/></button></div>
+        <div className="dash-hero-main"><div className="dash-hero-copy"><h2>{slides[slide][0]}</h2><p>{slides[slide][1]}</p><a className="ws-button" href="#projects">Explore projects <MdArrowForward aria-hidden="true"/></a></div><div className="dash-hero-dots">{slides.map((_,i)=><button key={i} aria-label={`Show highlight ${i+1}`} aria-pressed={i===slide} onClick={()=>setSlide(i)}/>)}</div></div>
+        <div className="dash-hero-side dash-hero-side--right"><button aria-label="Next highlight" onClick={()=>setSlide((slide+1)%slides.length)}><MdChevronRight/></button></div>
+      </section>
+      <div className="dash-metrics">
         {[
-          [money(budget), "Allocated budget"],
-          [money(totals.expenses), "Recorded expenses"],
-          [workers, "Workers present today"],
-        ].map(([value, label]) => (
-          <div className="ws-stat" key={label}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-          </div>
-        ))}
+          [projects.length, "Total projects", MdApartment, "Site", `${projects.filter(p=>projectStatus(p,today)==="Active").length} active projects`],
+          [money(budget), "Total budget", MdAccountBalanceWallet, "Party", "Across all projects"],
+          [money(totals.expenses), "Total expenses", MdCurrencyRupee, "Attendance", "Recorded expense entries"],
+          [workers, "Workers present today", MdGroups, "Inventory", "Today's attendance records"],
+        ].map(([value,label,Icon,tone,detail])=><article className="dash-metric ws-panel" key={label} data-tone={tone}><div className="tone-icon"><Icon aria-hidden="true"/></div><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>)}
       </div>
-      <div className="ws-split ws-dashboard-charts">
-        <ProjectStatusDonut
-          projects={projects}
-          today={today}
-          selectedStatus={status}
-          onFilter={setStatus}
-        />
-        <section className="ws-panel ws-financial-chart">
-          <h2>Budget vs recorded expenses</h2>
-          <p className="ws-muted">Teal: budget · Amber: expense entries</p>
-          {summaries.length ? (
-            summaries.map((project) => (
-              <div key={project.id} className="ws-record">
-                <strong>{project.name}</strong>
-                {[
-                  [project.value, "Budget", ""],
-                  [project.spend, "Expenses", " ws-chart-bar--orange"],
-                ].map(([value, label, modifier]) => (
-                  <div key={label} className="ws-chart-row">
-                    <span>{label}</span>
-                    <div className="ws-chart-track">
-                      <div
-                        className={`ws-chart-bar${modifier}`}
-                        style={{
-                          "--bar-width": `${(Math.max(0, Number(value) || 0) / chartMax) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <strong>{money(value)}</strong>
-                  </div>
-                ))}
-              </div>
-            ))
-          ) : (
-            <p className="ws-empty">No project financials yet.</p>
-          )}
-        </section>
+      <div className="dash-chart-grid">
+        <BudgetTrend projects={projects} transactions={transactions} today={today}/>
+        <ProjectStatusDonut projects={projects} today={today} selectedStatus={status} onFilter={value=>{setStatus(value);document.getElementById("projects")?.scrollIntoView?.({block:"start"});}}/>
       </div>
-      <section className="ws-panel">
+      <div className="dash-chart-grid">
+        <section className="ws-panel"><h2>Quick actions</h2><div className="dash-quick-actions">{quickActions.map(([label,tab,Icon])=><button key={tab} className="dash-quick" data-tone={tab} disabled={tab==="Site"&&!canManage} onClick={()=>tab==="Site"?setShowModal(true):openModule(tab)}><span className="tone-icon"><Icon aria-hidden="true"/></span><span>{label}</span></button>)}</div></section>
+        <section className="ws-panel"><h2>Today's activity</h2>{todaysActivity.length?<div className="dash-activity">{todaysActivity.map(({project,tab,title})=><Link data-tone={tab} to={`/project/${project.id}?tab=${tab}`} key={`${project.id}-${tab}`}><i/><div><strong>{title}</strong><small>{project.name}</small></div><MdArrowForward aria-hidden="true"/></Link>)}</div>:<p className="ws-empty">No site activity recorded today.</p>}</section>
+      </div>
+      <section className="ws-panel" id="projects">
         <div className="ws-heading">
           <h2>Projects</h2>
           <Link className="ws-button ws-button--secondary" to="/reports">
@@ -167,10 +165,11 @@ export default function Dashboard() {
         {matching.length ? (
           <div className="ws-grid">
             {matching.map((project) => (
-              <article key={project.id} className="ws-record">
+              <article key={project.id} className="ws-record dash-project-card">
                 <div className="ws-heading">
                   <h3>{project.name}</h3>
                   <span
+                    data-status={projectStatus(project)}
                     className={`ws-chip${projectStatus(project) === "Overdue" ? " ws-chip--warning" : ""}`}
                   >
                     {projectStatus(project)}
@@ -234,6 +233,9 @@ export default function Dashboard() {
           <p className="ws-empty">No pending scheduled tasks.</p>
         )}
       </section>
+      {module && <Dialog title={`Choose a project · ${module}`} onClose={closePicker}>
+        {projects.length ? <form className="ws-form" onSubmit={event=>{event.preventDefault();if(selectedProject)navigate(`/project/${selectedProject}?tab=${module}`);}}><label>Project<select required value={selectedProject} onChange={event=>setSelectedProject(event.target.value)}><option value="">Select project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="ws-button" type="submit">Open module</button></form>:<p className="ws-empty">Create a project first to use this module.</p>}
+      </Dialog>}
       {showModal && <CreateProjectModal onClose={() => setShowModal(false)} />}
       {deleteTarget && (
         <DeleteProjectModal

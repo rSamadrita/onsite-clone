@@ -35,7 +35,7 @@ export default function Overview({ project }) {
               {displayDate(project.startDate)} – {displayDate(project.endDate)}
             </p>
           </div>
-          <span className="ws-chip">{projectStatus(project)}</span>
+          <span className="ws-chip" data-status={projectStatus(project)}>{projectStatus(project)}</span>
         </div>
         <div className="ws-grid">
           {[

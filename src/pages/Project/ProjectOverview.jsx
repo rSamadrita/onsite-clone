@@ -1,4 +1,5 @@
 import { useParams, Link, useSearchParams } from "react-router-dom";
+import { MdHomeWork, MdPeople, MdPayments, MdTaskAlt, MdFactCheck, MdInventory2, MdGroups, MdArchitecture, MdFolderOpen, MdDashboardCustomize, MdSettings } from "react-icons/md";
 import { useSelector } from "react-redux";
 import PartyTab from "./Parties/PartyTab";
 import TransactionTab from "./Transactions/TransactionTab";
@@ -26,6 +27,7 @@ const TABS = [
   ...(useFirebase ? ["Operations"] : []),
   "Settings",
 ];
+const ICONS = {Site:MdHomeWork, Party:MdPeople, Transaction:MdPayments, Task:MdTaskAlt, Attendance:MdFactCheck, Inventory:MdInventory2, MOM:MdGroups, Design:MdArchitecture, Documents:MdFolderOpen, Operations:MdDashboardCustomize, Settings:MdSettings};
 export default function ProjectOverview() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -68,8 +70,8 @@ export default function ProjectOverview() {
     Settings: <Settings project={project} />,
   };
   return (
-    <div className="ws-page">
-      <header className="ws-heading">
+    <div className="ws-page ws-project-page" data-tone={active}>
+      <header className="ws-heading ws-project-hero">
         <div>
           <Link to="/" className="ws-muted">
             ← All projects
@@ -91,17 +93,19 @@ export default function ProjectOverview() {
           </button>
         </div>
       </header>
-      <nav className="ws-tabs" aria-label="Project modules">
-        {TABS.map((tab) => (
+      <nav className="ws-tabs ws-project-tabs" aria-label="Project modules">
+        {TABS.map((tab) => { const Icon=ICONS[tab]; return (
           <button
             key={tab}
+            data-tone={tab}
             aria-current={active === tab ? "page" : undefined}
             className={`ws-button${active === tab ? "" : " ws-button--secondary"}`}
             onClick={() => setParams({ tab })}
           >
-            {tab}
+            <span className="tone-icon"><Icon aria-hidden="true"/></span>
+            <span>{tab}</span>
           </button>
-        ))}
+        ); })}
       </nav>
       {readOnly && (
         <p className="ws-notice">You have read-only access to this module.</p>
