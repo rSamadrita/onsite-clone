@@ -1,6 +1,13 @@
 /* Shared, responsive UI primitives for the project workspace. */
+:root {
+  --workspace-ink: #173433;
+  --workspace-accent: #176d64;
+  --workspace-muted: #566b69;
+  --workspace-line: #d9e5e1;
+  --workspace-surface: #f4f8f6;
+}
 :focus-visible {
-  outline: 3px solid var(--primary-light) !important;
+  outline: 3px solid #219b8f !important;
   outline-offset: 3px;
 }
 button:disabled {
@@ -35,7 +42,7 @@ button:disabled {
 .ws-panel {
   border: 1px solid var(--workspace-line);
   border-radius: 12px;
-  background: var(--paper);
+  background: white;
   padding: 20px;
   min-width: 0;
   display: grid;
@@ -100,11 +107,11 @@ button:disabled {
 .ws-field textarea,
 .ws-search {
   width: 100%;
-  border: 1px solid var(--workspace-control);
+  border: 1px solid #b9cbc5;
   border-radius: 7px;
   padding: 10px 12px;
   min-height: 42px;
-  background: var(--paper);
+  background: #fff;
   color: var(--workspace-ink);
   font: inherit;
   font-weight: 400;
@@ -142,26 +149,26 @@ button:disabled {
   text-decoration: none;
 }
 .ws-button--secondary {
-  background: var(--paper);
+  background: #fff;
   color: var(--workspace-ink);
-  border-color: var(--workspace-control);
+  border-color: #b9cbc5;
 }
 .ws-button--danger {
-  background: var(--paper);
-  color: var(--primary);
-  border-color: #e8b9b9;
+  background: #fff;
+  color: #ad3028;
+  border-color: #efc9c6;
 }
 .ws-error {
-  color: var(--primary);
-  background: #fff0ed;
-  border: 1px solid #e8b9b9;
+  color: #a42825;
+  background: #fff2f1;
+  border: 1px solid #edc4c0;
   padding: 10px;
   border-radius: 7px;
   line-height: 1.5;
 }
 .ws-notice {
-  color: var(--workspace-ink);
-  background: var(--cream-deep);
+  color: #254f45;
+  background: #eaf7ef;
   padding: 10px 13px;
   border-radius: 7px;
   line-height: 1.5;
@@ -220,16 +227,16 @@ button:disabled {
 }
 .ws-chip {
   display: inline-block;
-  background: var(--cream-deep);
-  color: var(--primary-dark);
+  background: #ddf3ec;
+  color: #1b594a;
   font-size: 0.78rem;
   font-weight: 650;
   padding: 4px 9px;
   border-radius: 20px;
 }
 .ws-chip--warning {
-  background: #f8e4bc;
-  color: #684415;
+  background: #fff0cb;
+  color: #724600;
 }
 .ws-progress {
   width: 100%;
@@ -244,17 +251,17 @@ button:disabled {
 }
 .ws-chart-track {
   height: 13px;
-  background: var(--cream-deep);
+  background: #e7eeeb;
   border-radius: 4px;
   overflow: hidden;
 }
 .ws-chart-bar {
-  background: var(--primary);
+  background: #176d64;
   height: 100%;
   width: var(--bar-width);
 }
-.ws-chart-bar--expense {
-  background: var(--workspace-chart-expense);
+.ws-chart-bar--orange {
+  background: #c48136;
 }
 .ws-tabs {
   display: flex;
@@ -279,14 +286,14 @@ button:disabled {
   height: 39px;
   border-radius: 12px;
   color: white;
-  background: var(--primary);
+  background: #176d64;
   font-size: 1.15rem;
 }
 .ws-card-preview {
   padding: 26px;
   border-radius: 15px;
   color: white;
-  background: var(--primary);
+  background: #173c39;
   display: grid;
   gap: 12px;
   min-height: 210px;
@@ -296,7 +303,7 @@ button:disabled {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr);
-  background: var(--cream);
+  background: #f4f8f6;
 }
 .ws-auth__intro {
   display: flex;
@@ -305,7 +312,7 @@ button:disabled {
   gap: 25px;
   padding: clamp(30px, 8vw, 100px);
   color: #fff;
-  background: var(--primary);
+  background: #173c39;
 }
 .ws-auth__intro h1 {
   font-size: clamp(30px, 4vw, 52px);
@@ -314,7 +321,7 @@ button:disabled {
 .ws-auth__intro p {
   font-size: 1.05rem;
   line-height: 1.7;
-  color: var(--cream);
+  color: #d8eeea;
 }
 .ws-auth__content {
   display: grid;
@@ -326,7 +333,7 @@ button:disabled {
   padding: clamp(20px, 4vw, 36px);
 }
 .ws-auth__content a {
-  color: var(--primary);
+  color: #176d64;
   text-decoration: underline;
 }
 .ws-check {
@@ -396,23 +403,23 @@ button:disabled {
   }
 }
 .sidebar .sidebar-header {
-  background: var(--cream);
-  color: var(--primary-dark);
+  background: #f1f7f4;
+  color: #173433;
 }
 .sidebar .sidebar-nav a.active {
-  color: var(--primary);
-  background: var(--cream);
-  border-left-color: var(--primary);
+  color: #176d64;
+  background: #e1f0e9;
+  border-left-color: #176d64;
 }
 .header .menu {
   background: transparent;
-  color: var(--primary-dark);
+  color: #173433;
   display: grid;
   place-items: center;
   padding: 8px;
 }
 .header .header-title {
-  color: var(--primary-dark);
+  color: #173433;
 }
 .sidebar .sidebar-profile {
   cursor: default;
@@ -424,27 +431,27 @@ button:disabled {
   max-height: 90vh;
   margin: auto;
   padding: 0;
-  box-shadow: 0 20px 80px #4b0b164d;
+  box-shadow: 0 20px 80px #122f3055;
   overflow: auto;
 }
 .ws-dialog::backdrop {
-  background: #38131ab0;
+  background: #142d2bb0;
 }
 .ws-dialog .ws-panel {
   border: none;
 }
 .sidebar {
-  background: var(--primary) !important;
+  background: #173c39 !important;
 }
 .sidebar .sidebar-header {
   background: transparent;
   color: #fff;
 }
 .sidebar .sidebar-nav a.active svg {
-  color: var(--primary);
+  color: #176d64;
 }
 .header {
-  background: var(--paper) !important;
+  background: #fff !important;
   border-bottom: 1px solid var(--workspace-line) !important;
   box-shadow: none !important;
 }
@@ -476,11 +483,18 @@ button:disabled {
   color: #fff;
 }
 .sidebar .profile-info p {
-  color: var(--cream-deep);
+  color: #d1e5e0;
 }
 .sidebar .profile-info {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.ws-status-panel .ws-chart-row {
+  grid-template-columns: minmax(92px, auto) minmax(0, 1fr) 28px;
+}
+.ws-status-panel .ws-chart-row strong {
+  grid-column: 3;
+  text-align: right;
 }
 .ws-financial-chart .ws-chart-row {
   grid-template-columns: 86px minmax(0, 1fr) 130px;
@@ -503,30 +517,3 @@ button:disabled {
     grid-column: 2;
   }
 }
-
-.sidebar .ws-brand-mark,
-.ws-auth__intro .ws-brand-mark {
-  color: var(--primary);
-  background: var(--cream);
-}
-.sidebar .sidebar-nav a.active {
-  box-shadow: inset 3px 0 var(--primary-light);
-}
-.ws-button:not(.ws-button--secondary):not(.ws-button--danger):not(:disabled):hover,
-.ws-link:hover {
-  background: var(--primary-dark);
-}
-.ws-button--secondary:not(:disabled):hover {
-  background: var(--cream-deep);
-}
-.ws-button--danger:not(:disabled):hover {
-  background: #fff0ed;
-}
-.ws-stat {
-  background: var(--paper);
-  border-top: 3px solid var(--primary);
-}
-.ws-stat strong { color: var(--primary); }
-.ws-notice { border: 1px solid var(--workspace-line); }
-.ws-page .ws-panel { box-shadow: 0 2px 10px rgb(76 25 22 / 3%); }
-.ws-check input { accent-color: var(--primary); }
