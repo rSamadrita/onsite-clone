@@ -28,3 +28,9 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
+
+# Firebase local tooling
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
