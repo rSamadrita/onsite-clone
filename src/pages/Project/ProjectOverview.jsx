@@ -1,106 +1,93 @@
-import "./ProjectOverview.css";
-
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { MdArrowBack, MdThumbUp, MdNotifications, MdPictureAsPdf, MdMoreVert } from "react-icons/md";
-
-import PartyTab        from "./Parties/PartyTab";
-import TransactionTab  from "./Transactions/TransactionTab";
-import MaterialTab     from "./Materials/MaterialTab";
-import AttendanceTab   from "./Attendance/AttendanceTab";
-import TaskTab         from "./Tasks/TaskTab";
+import PartyTab from "./Parties/PartyTab";
+import TransactionTab from "./Transactions/TransactionTab";
+import MaterialTab from "./Materials/MaterialTab";
+import AttendanceTab from "./Attendance/AttendanceTab";
+import TaskTab from "./Tasks/TaskTab";
+import Overview from "./Overview/Overview";
+import MOMDashboard from "./MOM/MOMDashboard";
+import DesignDashboard from "./Design/DesignDashboard";
+import DocumentsDashboard from "./Documents/DocumentsDashboard";
+import Settings from "./Settings/Settings";
 
 const TABS = [
+  "Site",
   "Party",
   "Transaction",
-  "Site",
   "Task",
   "Attendance",
   "Inventory",
   "MOM",
   "Design",
+  "Documents",
+  "Settings",
 ];
-
-const PlaceholderTab = ({ name }) => (
-  <div className="po-placeholder">
-    <p>{name} — coming soon</p>
-  </div>
-);
-
-const ProjectOverview = () => {
+export default function ProjectOverview() {
   const { id } = useParams();
-  const navigate = useNavigate();
-
+  const [params, setParams] = useSearchParams();
   const project = useSelector((state) =>
-    state.projects.projects.find((p) => String(p.id) === id)
+    state.projects.projects.find((item) => String(item.id) === id),
   );
-
-  const [activeTab, setActiveTab] = useState("Party");
-
-  if (!project) {
+  const active = TABS.includes(params.get("tab")) ? params.get("tab") : "Site";
+  if (!project)
     return (
-      <div className="po-not-found">
-        <button onClick={() => navigate("/")}>← Back</button>
-        <p>Project not found.</p>
+      <div className="ws-page">
+        <p className="ws-empty">Project not found.</p>
+        <Link to="/" className="ws-button">
+          Return to dashboard
+        </Link>
       </div>
     );
-  }
-
-  const renderTab = () => {
-    switch (activeTab) {
-      case "Party":        return <PartyTab       projectId={id} />;
-      case "Transaction":  return <TransactionTab projectId={id} />;
-      case "Inventory":     return <MaterialTab    projectId={id} />;
-      case "Attendance":   return <AttendanceTab  projectId={id} />;
-      case "Task":         return <TaskTab        projectId={id} />;
-      default:             return <PlaceholderTab name={activeTab} />;
-    }
+  const tabs = {
+    Site: <Overview project={project} />,
+    Party: <PartyTab projectId={id} />,
+    Transaction: <TransactionTab projectId={id} />,
+    Task: <TaskTab projectId={id} />,
+    Attendance: <AttendanceTab projectId={id} />,
+    Inventory: <MaterialTab projectId={id} />,
+    MOM: <MOMDashboard projectId={id} />,
+    Design: <DesignDashboard projectId={id} />,
+    Documents: <DocumentsDashboard projectId={id} />,
+    Settings: <Settings project={project} />,
   };
-
   return (
-    <div className="po-root">
-      {/* ── Top header bar ── */}
-      <div className="po-topbar">
-        <button
-          className="po-back-btn"
-          onClick={() => navigate("/")}
-          aria-label="Go back"
-        >
-          <MdArrowBack />
-        </button>
-
-        <span className="po-project-name">{project.name}</span>
-
-        <div className="po-topbar-actions">
-          <button className="po-icon-btn" aria-label="Like"><MdThumbUp /></button>
-          <button className="po-icon-btn" aria-label="Notifications"><MdNotifications /></button>
-          <button className="po-icon-btn" aria-label="PDF"><MdPictureAsPdf /></button>
-          <button className="po-icon-btn" aria-label="More"><MdMoreVert /></button>
+    <div className="ws-page">
+      <header className="ws-heading">
+        <div>
+          <Link to="/" className="ws-muted">
+            ← All projects
+          </Link>
+          <h1>{project.name}</h1>
         </div>
-      </div>
-
-      {/* ── Horizontal scrollable tab bar ── */}
-      <div className="po-tabbar" role="tablist">
+        <div className="ws-actions">
+          <Link
+            to={`/reports?project=${id}`}
+            className="ws-button ws-button--secondary"
+          >
+            Project report
+          </Link>
+          <button
+            className="ws-button ws-button--secondary"
+            onClick={() => window.print()}
+          >
+            Print current view
+          </button>
+        </div>
+      </header>
+      <nav className="ws-tabs" aria-label="Project modules">
         {TABS.map((tab) => (
           <button
             key={tab}
-            role="tab"
-            aria-selected={activeTab === tab}
-            className={`po-tab ${activeTab === tab ? "po-tab--active" : ""}`}
-            onClick={() => setActiveTab(tab)}
+            aria-current={active === tab ? "page" : undefined}
+            className={`ws-button${active === tab ? "" : " ws-button--secondary"}`}
+            onClick={() => setParams({ tab })}
           >
             {tab}
           </button>
         ))}
-      </div>
-
-      {/* ── Tab content ── */}
-      <div className="po-tab-content">
-        {renderTab()}
-      </div>
+      </nav>
+      <div key={`${id}:${active}`}>{tabs[active]}</div>
     </div>
   );
-};
-
-export default ProjectOverview;
+}

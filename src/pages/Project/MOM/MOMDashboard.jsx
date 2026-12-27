@@ -1,5 +1,4 @@
-import './MOMDashboard.css';
-
-const MOMDashboard = () => <section className="page-mom-dashboard"><h2>MOM Dashboard</h2></section>;
-
-export default MOMDashboard;
+import RecordRegister from "../../../components/Workspace/RecordRegister";
+export default function MOMDashboard({ projectId }) {
+  return <RecordRegister projectId={projectId} group="mom" />;
+}

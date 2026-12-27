@@ -1,4 +1,5 @@
 import "./Layout.css";
+import { useEffect, useState } from "react";
 
 import { useSelector, useDispatch } from "react-redux";
 import { closeSidebar } from "../../redux/slices/uiSlice";
@@ -7,6 +8,12 @@ import Header from "../Header/Header";
 
 const Layout = ({ children }) => {
   const dispatch = useDispatch();
+  const [storageError, setStorageError] = useState(false);
+  useEffect(() => {
+    const onError = () => setStorageError(true);
+    window.addEventListener("workspace-storage-error", onError);
+    return () => window.removeEventListener("workspace-storage-error", onError);
+  }, []);
 
   const sidebarOpen = useSelector((state) => state.ui.sidebarOpen);
 
@@ -21,7 +28,15 @@ const Layout = ({ children }) => {
       <div className="main-content">
         <Header />
 
-        <div className="page">{children}</div>
+        <main className="page">
+          {storageError && (
+            <p className="ws-error" role="alert">
+              Browser storage could not save changes. Export any important
+              records before leaving.
+            </p>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

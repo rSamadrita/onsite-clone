@@ -1,30 +1,14 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const initialState = {
-  isAuthenticated: false,
-  user: null,
-  users: [], // Store all registered users
-  loading: false,
-  error: null,
-};
-
 const authSlice = createSlice({
   name: "auth",
-  initialState,
+  initialState: {
+    isAuthenticated: false,
+    user: null,
+    loading: false,
+    error: null,
+  },
   reducers: {
-    registerStart(state) {
-      state.loading = true;
-      state.error = null;
-    },
-    registerSuccess(state, action) {
-      state.users.push(action.payload);
-      state.loading = false;
-      state.error = null;
-    },
-    registerFailure(state, action) {
-      state.loading = false;
-      state.error = action.payload;
-    },
     loginStart(state) {
       state.loading = true;
       state.error = null;
@@ -39,9 +23,22 @@ const authSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    registerStart(state) {
+      state.loading = true;
+      state.error = null;
+    },
+    registerSuccess(state) {
+      state.loading = false;
+      state.error = null;
+    },
+    registerFailure(state, action) {
+      state.loading = false;
+      state.error = action.payload;
+    },
     logout(state) {
       state.isAuthenticated = false;
       state.user = null;
+      state.loading = false;
       state.error = null;
     },
     clearError(state) {
@@ -49,16 +46,14 @@ const authSlice = createSlice({
     },
   },
 });
-
 export const {
-  registerStart,
-  registerSuccess,
-  registerFailure,
   loginStart,
   loginSuccess,
   loginFailure,
+  registerStart,
+  registerSuccess,
+  registerFailure,
   logout,
   clearError,
 } = authSlice.actions;
-
 export default authSlice.reducer;

@@ -1,228 +1,290 @@
-import "./TransactionTab.css";
-
 import { useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { addTransaction } from "../../../redux/slices/transactionSlice";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  addTransaction,
+  updateTransaction,
+  deleteTransaction,
+} from "../../../redux/slices/transactionSlice";
+import {
+  EMPTY_LIST,
+  TRANSACTION_TYPES,
+  transactionTotals,
+  positiveAmount,
+  dateKey,
+  displayDate,
+  money,
+  filterByDate,
+} from "../../../utils/domain.mjs";
+import Dialog from "../../../components/Workspace/Dialog";
+import { downloadCsv } from "../../../utils/download";
 
-const TRANSACTION_TYPES = [
-  { label: "Payment Out", color: "#ffebee", textColor: "#e53935", section: null },
-  { label: "Payment In", color: "#e8f5e9", textColor: "#2e7d32", section: null },
-  { label: "Material Purchase", color: "#ede7f6", textColor: "#5c35c9", section: "Expense" },
-  { label: "Material Transfer", color: "#ede7f6", textColor: "#5c35c9", section: "Expense" },
-  { label: "Other Expense", color: "#ede7f6", textColor: "#5c35c9", section: "Expense" },
-  { label: "Equipment Expense", color: "#ede7f6", textColor: "#5c35c9", section: "Expense" },
-  { label: "I Paid", color: "#ffebee", textColor: "#e53935", section: "My Account" },
-  { label: "I Received", color: "#e8f5e9", textColor: "#2e7d32", section: "My Account" },
-];
-
-const TransactionTab = ({ projectId }) => {
+const blank = () => ({
+  type: "Payment In",
+  amount: "",
+  date: dateKey(),
+  note: "",
+  partyId: "",
+});
+export default function TransactionTab({ projectId }) {
   const dispatch = useDispatch();
-  const transactions = useSelector(
-    (state) => state.transactions.byProject[projectId] || []
+  const records = useSelector(
+    (state) => state.transactions.byProject[projectId] || EMPTY_LIST,
   );
-
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [formOpen, setFormOpen] = useState(false);
-  const [selectedType, setSelectedType] = useState(null);
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-
-  // Compute stats
-  const totalIn = transactions
-    .filter((t) => ["Payment In", "I Received"].includes(t.type))
-    .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-  const totalOut = transactions
-    .filter((t) =>
-      ["Payment Out", "Material Purchase", "Material Transfer", "Other Expense", "Equipment Expense", "I Paid"].includes(t.type)
-    )
-    .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-  const balance = totalIn - totalOut;
-
-  const totalExpense = transactions
-    .filter((t) =>
-      ["Material Purchase", "Material Transfer", "Other Expense", "Equipment Expense"].includes(t.type)
-    )
-    .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-  const handleTypeSelect = (type) => {
-    setSelectedType(type);
-    setSheetOpen(false);
-    setAmount("");
-    setNote("");
-    setFormOpen(true);
+  const allParties = useSelector((state) => state.parties.parties);
+  const parties = allParties.filter(
+    (party) => !party.projectId || String(party.projectId) === projectId,
+  );
+  const [form, setForm] = useState(blank);
+  const [error, setError] = useState("");
+  const [type, setType] = useState("All");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const totals = transactionTotals(records);
+  const shown = filterByDate(records, from, to).filter(
+    (record) => type === "All" || record.type === type,
+  );
+  const change = (event) =>
+    setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
+  const submit = (event) => {
+    event.preventDefault();
+    if (!positiveAmount(form.amount) || !form.date)
+      return setError("Enter a positive amount and date.");
+    const data = {
+      ...form,
+      amount: Number(form.amount),
+      note: form.note.trim(),
+      projectId,
+    };
+    dispatch(form.id ? updateTransaction(data) : addTransaction(data));
+    setForm(blank());
+    setError("");
   };
-
-  const handleSave = () => {
-    if (!amount || isNaN(Number(amount))) {
-      alert("Please enter a valid amount.");
-      return;
-    }
-    dispatch(
-      addTransaction({
-        projectId,
-        type: selectedType.label,
-        amount: Number(amount),
-        note,
-      })
-    );
-    setFormOpen(false);
-    setSelectedType(null);
-    setAmount("");
-    setNote("");
-  };
-
-  // Group sheet items
-  const topItems = TRANSACTION_TYPES.filter((t) => t.section === null);
-  const expenseItems = TRANSACTION_TYPES.filter((t) => t.section === "Expense");
-  const accountItems = TRANSACTION_TYPES.filter((t) => t.section === "My Account");
-
+  const partyName = (id) =>
+    parties.find((party) => String(party.id) === String(id))?.name || "—";
   return (
-    <div className="transaction-tab">
-      {/* Stats bar */}
-      <div className="txn-stats-row">
-        <div className="txn-stat">
-          <span className="txn-stat-label">BALANCE</span>
-          <span className={`txn-stat-value ${balance >= 0 ? "green" : "red"}`}>
-            {balance}
-          </span>
-        </div>
-        <div className="txn-stat">
-          <span className="txn-stat-label">TOTAL IN</span>
-          <span className="txn-stat-value green">{totalIn}</span>
-        </div>
-        <div className="txn-stat">
-          <span className="txn-stat-label">TOTAL OUT</span>
-          <span className="txn-stat-value red">{totalOut}</span>
-        </div>
-      </div>
-      <div className="txn-stats-row txn-stats-row--secondary">
-        <div className="txn-stat">
-          <span className="txn-stat-label">INVOICE</span>
-          <span className="txn-stat-value">₹ 0</span>
-        </div>
-        <div className="txn-stat">
-          <span className="txn-stat-label">TOTAL EXPENSE</span>
-          <span className="txn-stat-value red">₹ {totalExpense.toLocaleString("en-IN")}</span>
-        </div>
-      </div>
-
-      {/* Transaction list */}
-      {transactions.length === 0 ? (
-        <div className="txn-empty">
-          <p>No transactions yet. Tap + to add one.</p>
-        </div>
-      ) : (
-        <div className="txn-list">
-          {transactions.map((t) => (
-            <div className="txn-item" key={t.id}>
-              <div className="txn-item-left">
-                <span className="txn-type-badge">{t.type}</span>
-                {t.note && <p className="txn-note">{t.note}</p>}
-                <p className="txn-date">
-                  {new Date(t.createdAt).toLocaleDateString("en-IN")}
-                </p>
-              </div>
-              <span
-                className={`txn-amount ${
-                  ["Payment In", "I Received"].includes(t.type) ? "green" : "red"
-                }`}
-              >
-                {["Payment In", "I Received"].includes(t.type) ? "+" : "-"}₹{" "}
-                {Number(t.amount).toLocaleString("en-IN")}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* FAB */}
-      <button className="txn-fab" onClick={() => setSheetOpen(true)}>
-        +
-      </button>
-
-      {/* Bottom sheet — type selector */}
-      {sheetOpen && (
-        <div className="bottom-sheet-overlay" onClick={() => setSheetOpen(false)}>
-          <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-handle" />
-            <p className="sheet-title">Transaction</p>
-
-            <div className="sheet-top-row">
-              {topItems.map((t) => (
-                <button
-                  key={t.label}
-                  className="sheet-btn"
-                  style={{ background: t.color, color: t.textColor }}
-                  onClick={() => handleTypeSelect(t)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <p className="sheet-section-label">Expense</p>
-            <div className="sheet-grid">
-              {expenseItems.map((t) => (
-                <button
-                  key={t.label}
-                  className="sheet-btn"
-                  style={{ background: t.color, color: t.textColor }}
-                  onClick={() => handleTypeSelect(t)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <p className="sheet-section-label">My Account</p>
-            <div className="sheet-top-row">
-              {accountItems.map((t) => (
-                <button
-                  key={t.label}
-                  className="sheet-btn"
-                  style={{ background: t.color, color: t.textColor }}
-                  onClick={() => handleTypeSelect(t)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+    <section className="ws-panel">
+      <h2>Transactions</h2>
+      <div className="ws-grid">
+        {[
+          [totals.balance, "Cash balance"],
+          [totals.income, "Total in"],
+          [totals.outflow, "Total out"],
+          [totals.expenses, "Recorded expenses"],
+          [totals.invoices, "Invoices issued (non-cash)"],
+        ].map(([value, label]) => (
+          <div className="ws-stat" key={label}>
+            <span>{label}</span>
+            <strong>{money(value)}</strong>
           </div>
-        </div>
-      )}
-
-      {/* Amount entry form */}
-      {formOpen && selectedType && (
-        <div className="bottom-sheet-overlay" onClick={() => setFormOpen(false)}>
-          <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-handle" />
-            <p className="sheet-title">{selectedType.label}</p>
-            <div className="txn-form">
-              <label>Amount *</label>
+        ))}
+      </div>
+      <p className="ws-muted">
+        Cash payments and expense entries are tracked separately by category.
+        Record each actual outflow only once; invoices do not change cash
+        balance until paid.
+      </p>
+      <div className="ws-split">
+        <div className="ws-panel">
+          <h3>{form.id ? "Edit transaction" : "Add transaction"}</h3>
+          {error && (
+            <p className="ws-error" role="alert">
+              {error}
+            </p>
+          )}
+          <form className="ws-form" onSubmit={submit}>
+            <label>
+              Type
+              <select name="type" value={form.type} onChange={change}>
+                {TRANSACTION_TYPES.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Amount (₹)
               <input
+                name="amount"
                 type="number"
-                placeholder="Enter amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                min="0.01"
+                step="0.01"
+                required
+                value={form.amount}
+                onChange={change}
               />
-              <label>Note</label>
+            </label>
+            <label>
+              Date
               <input
-                type="text"
-                placeholder="Optional note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
+                name="date"
+                type="date"
+                required
+                value={form.date}
+                onChange={change}
               />
-              <button className="txn-save-btn" onClick={handleSave}>
-                Save
+            </label>
+            <label>
+              Party (optional)
+              <select name="partyId" value={form.partyId} onChange={change}>
+                <option value="">No party</option>
+                {parties.map((party) => (
+                  <option value={party.id} key={party.id}>
+                    {party.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Note
+              <textarea
+                name="note"
+                rows={2}
+                value={form.note}
+                onChange={change}
+              />
+            </label>
+            <div className="ws-actions">
+              <button className="ws-button" type="submit">
+                {form.id ? "Save changes" : "Add transaction"}
               </button>
+              {form.id && (
+                <button
+                  className="ws-button ws-button--secondary"
+                  type="button"
+                  onClick={() => {
+                    setForm(blank());
+                    setError("");
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
             </div>
-          </div>
+          </form>
         </div>
+        <div className="ws-panel">
+          <div className="ws-heading">
+            <h3>Transaction history</h3>
+            <button
+              className="ws-button ws-button--secondary"
+              disabled={!shown.length}
+              onClick={() =>
+                downloadCsv("transactions.csv", [
+                  ["Date", "Type", "Amount (INR)", "Party", "Note"],
+                  ...shown.map((record) => [
+                    dateKey(record.date || record.createdAt),
+                    record.type,
+                    record.amount,
+                    partyName(record.partyId),
+                    record.note,
+                  ]),
+                ])
+              }
+            >
+              CSV
+            </button>
+          </div>
+          <div className="ws-toolbar">
+            <label className="ws-field">
+              From
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </label>
+            <label className="ws-field">
+              To
+              <input
+                type="date"
+                min={from || undefined}
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </label>
+            <label className="ws-field">
+              Type
+              <select value={type} onChange={(e) => setType(e.target.value)}>
+                {["All", ...TRANSACTION_TYPES].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {from && to && from > to && (
+            <p className="ws-error" role="alert">
+              Start date must not be after end date.
+            </p>
+          )}
+          {shown.length ? (
+            <div className="ws-list">
+              {shown.map((record) => (
+                <article className="ws-record" key={record.id}>
+                  <div className="ws-heading">
+                    <strong>{record.type}</strong>
+                    <strong>{money(record.amount)}</strong>
+                  </div>
+                  <p className="ws-muted">
+                    {displayDate(record.date || record.createdAt)} ·{" "}
+                    {partyName(record.partyId)}
+                  </p>
+                  {record.note && <p>{record.note}</p>}
+                  <div className="ws-actions">
+                    <button
+                      className="ws-button ws-button--secondary"
+                      onClick={() => {
+                        setForm({
+                          ...blank(),
+                          ...record,
+                          date: dateKey(record.date || record.createdAt),
+                          partyId: record.partyId || "",
+                        });
+                        setError("");
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="ws-button ws-button--danger"
+                      onClick={() => setDeleteTarget(record)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="ws-empty">No matching transactions.</p>
+          )}
+        </div>
+      </div>
+      {deleteTarget && (
+        <Dialog
+          title="Delete transaction?"
+          onClose={() => setDeleteTarget(null)}
+        >
+          <p>Remove this transaction from the project totals?</p>
+          <div className="ws-actions">
+            <button
+              className="ws-button ws-button--secondary"
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </button>
+            <button
+              className="ws-button ws-button--danger"
+              onClick={() => {
+                dispatch(deleteTransaction({ projectId, id: deleteTarget.id }));
+                if (form.id === deleteTarget.id) setForm(blank());
+                setDeleteTarget(null);
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </Dialog>
       )}
-    </div>
+    </section>
   );
-};
-
-export default TransactionTab;
+}

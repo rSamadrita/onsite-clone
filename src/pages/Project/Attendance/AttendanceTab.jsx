@@ -1,214 +1,220 @@
-import "./AttendanceTab.css";
-
 import { useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { addStaff, markAttendance } from "../../../redux/slices/attendanceSlice";
-
-const SUB_TABS = ["All", "Site Staff", "Labour Contractor"];
-
-const toDateKey = (d) => d.toISOString().slice(0, 10);
-
-const fmt = (d) => {
-  const day = String(d.getDate()).padStart(2, "0");
-  const mon = d.toLocaleString("en-US", { month: "short" });
-  return { day, mon };
+import { useDispatch, useSelector } from "react-redux";
+import {
+  addStaff,
+  updateStaff,
+  markAttendance,
+} from "../../../redux/slices/attendanceSlice";
+import {
+  EMPTY_ATTENDANCE,
+  dateKey,
+  displayDate,
+} from "../../../utils/domain.mjs";
+import { downloadCsv } from "../../../utils/download";
+const STATUS = {
+  "": "Not marked",
+  present: "Present",
+  absent: "Absent",
+  leave: "Leave",
+  week_off: "Week off",
 };
-
-const AddStaffSheet = ({ onSave, onClose }) => {
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("Mason");
-  const [category, setCategory] = useState("Site Staff");
-
-  return (
-    <div className="att-overlay" onClick={onClose}>
-      <div className="att-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-handle" />
-        <p className="sheet-title">Add Site Staff</p>
-        <div className="att-form">
-          <label>Name *</label>
-          <input
-            placeholder="Staff name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <label>Role</label>
-          <select value={role} onChange={(e) => setRole(e.target.value)}>
-            {["Mason", "Helper", "Carpenter", "Electrician", "Plumber", "Supervisor"].map(
-              (r) => <option key={r}>{r}</option>
-            )}
-          </select>
-          <label>Category</label>
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {["Site Staff", "Labour Contractor"].map((c) => <option key={c}>{c}</option>)}
-          </select>
-          <button
-            className="att-save-btn"
-            onClick={() => {
-              if (!name.trim()) { alert("Name is required."); return; }
-              onSave({ name: name.trim(), role, category });
-            }}
-          >
-            Save
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const AttendanceTab = ({ projectId }) => {
+const CATEGORIES = ["Site Staff", "Labour Contractor"];
+const INITIAL = { name: "", role: "", category: CATEGORIES[0] };
+export default function AttendanceTab({ projectId }) {
   const dispatch = useDispatch();
-  const projectData = useSelector(
-    (state) => state.attendance.byProject[projectId] || { staff: [], records: {} }
+  const { staff, records } = useSelector(
+    (state) => state.attendance.byProject[projectId] || EMPTY_ATTENDANCE,
   );
-  const { staff, records } = projectData;
-
-  const [activeSubTab, setActiveSubTab] = useState("All");
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [addStaffOpen, setAddStaffOpen] = useState(false);
-
-  const dateKey = toDateKey(currentDate);
-  const { day, mon } = fmt(currentDate);
-
-  const dayRecords = records[dateKey] || {};
-
-  const prevDay = () => {
-    const d = new Date(currentDate);
-    d.setDate(d.getDate() - 1);
-    setCurrentDate(d);
+  const [day, setDay] = useState(dateKey());
+  const [filter, setFilter] = useState("All");
+  const [form, setForm] = useState(INITIAL);
+  const [error, setError] = useState("");
+  const people = staff.filter(
+    (item) => filter === "All" || item.category === filter,
+  );
+  const current = records[day] || {};
+  const submit = (event) => {
+    event.preventDefault();
+    if (!form.name.trim() || !form.role.trim())
+      return setError("Name and role are required.");
+    const data = {
+      ...form,
+      name: form.name.trim(),
+      role: form.role.trim(),
+      projectId,
+    };
+    dispatch(
+      form.id ? updateStaff({ ...data, staffId: form.id }) : addStaff(data),
+    );
+    setForm(INITIAL);
+    setError("");
   };
-
-  const nextDay = () => {
-    const d = new Date(currentDate);
-    d.setDate(d.getDate() + 1);
-    setCurrentDate(d);
-  };
-
-  const mark = (staffId, status) => {
-    dispatch(markAttendance({ projectId, date: dateKey, staffId, status }));
-  };
-
-  const filteredStaff = staff.filter((s) => {
-    if (activeSubTab === "All") return true;
-    return s.category === activeSubTab;
-  });
-
-  const presentCount = filteredStaff.filter(
-    (s) => dayRecords[s.id] === "present"
-  ).length;
-
-  const absentCount = filteredStaff.filter(
-    (s) => dayRecords[s.id] === "absent"
-  ).length;
-
-  const handleAddStaff = (data) => {
-    dispatch(addStaff({ projectId, ...data }));
-    setAddStaffOpen(false);
-  };
-
   return (
-    <div className="attendance-tab">
-      {/* Sub-tabs */}
-      <div className="att-subtabs">
-        {SUB_TABS.map((t) => (
-          <button
-            key={t}
-            className={`att-subtab-btn ${activeSubTab === t ? "active" : ""}`}
-            onClick={() => setActiveSubTab(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
-      {/* Date navigation + summary */}
-      <div className="att-content">
-        <div className="att-date-row">
-          <div className="att-date-nav">
-            <button className="att-nav-arrow" onClick={prevDay}>‹</button>
-            <div className="att-date-box">
-              <span className="att-date-day">{day}</span>
-              <span className="att-date-mon">{mon}</span>
+    <section className="ws-panel">
+      <h2>Attendance</h2>
+      <div className="ws-split">
+        <div className="ws-panel">
+          <h3>{form.id ? "Edit staff member" : "Add staff member"}</h3>
+          {error && (
+            <p className="ws-error" role="alert">
+              {error}
+            </p>
+          )}
+          <form className="ws-form" onSubmit={submit}>
+            <label>
+              Name
+              <input
+                name="name"
+                value={form.name}
+                required
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, name: e.target.value }))
+                }
+              />
+            </label>
+            <label>
+              Role
+              <input
+                name="role"
+                value={form.role}
+                required
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, role: e.target.value }))
+                }
+              />
+            </label>
+            <label>
+              Category
+              <select
+                value={form.category}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, category: e.target.value }))
+                }
+              >
+                {CATEGORIES.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <div className="ws-actions">
+              <button className="ws-button" type="submit">
+                Save staff
+              </button>
+              {form.id && (
+                <button
+                  className="ws-button ws-button--secondary"
+                  type="button"
+                  onClick={() => setForm(INITIAL)}
+                >
+                  Cancel
+                </button>
+              )}
             </div>
-            <button className="att-nav-arrow" onClick={nextDay}>›</button>
+          </form>
+        </div>
+        <div className="ws-panel">
+          <div className="ws-heading">
+            <h3>Daily register</h3>
+            <button
+              className="ws-button ws-button--secondary"
+              disabled={!people.length || !day}
+              onClick={() =>
+                downloadCsv(`attendance-${day}.csv`, [
+                  ["Date", "Name", "Role", "Category", "Status"],
+                  ...people.map((item) => [
+                    day,
+                    item.name,
+                    item.role,
+                    item.category,
+                    STATUS[current[item.id] || ""],
+                  ]),
+                ])
+              }
+            >
+              CSV
+            </button>
           </div>
-
-          <div className="att-summary">
-            <span className="att-present-count">{presentCount} Present</span>
-            <div className="att-legend">
-              <span className="att-legend-dot grey" />
-              <span>{absentCount} Absent</span>
-              <span className="att-legend-dot purple" />
-              <span>0/0 PL/WO</span>
+          <div className="ws-toolbar">
+            <label className="ws-field">
+              Date
+              <input
+                type="date"
+                max={dateKey()}
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+              />
+            </label>
+            <label className="ws-field">
+              Category
+              <select
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                {["All", ...CATEGORIES].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="ws-grid">
+            {Object.entries(STATUS).map(([value, label]) => (
+              <div className="ws-stat" key={label}>
+                <span>{label}</span>
+                <strong>
+                  {
+                    people.filter((item) => (current[item.id] || "") === value)
+                      .length
+                  }
+                </strong>
+              </div>
+            ))}
+          </div>
+          <p className="ws-muted">{displayDate(day)}</p>
+          {people.length ? (
+            <div className="ws-list">
+              {people.map((item) => (
+                <article className="ws-record" key={item.id}>
+                  <strong>{item.name}</strong>
+                  <p className="ws-muted">
+                    {item.role} · {item.category}
+                  </p>
+                  <label className="ws-field">
+                    Attendance for {item.name}
+                    <select
+                      disabled={!day || day > dateKey()}
+                      value={current[item.id] || ""}
+                      onChange={(e) =>
+                        dispatch(
+                          markAttendance({
+                            projectId,
+                            date: day,
+                            staffId: item.id,
+                            status: e.target.value || null,
+                          }),
+                        )
+                      }
+                    >
+                      {Object.entries(STATUS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    className="ws-button ws-button--secondary"
+                    onClick={() => setForm({ ...INITIAL, ...item })}
+                  >
+                    Edit staff
+                  </button>
+                </article>
+              ))}
             </div>
-          </div>
+          ) : (
+            <p className="ws-empty">No staff in this category.</p>
+          )}
         </div>
-
-        {/* Staff list header */}
-        <div className="att-section-header">
-          <span>
-            Active ({filteredStaff.length}){" "}
-            <span className="att-chevron">⌄</span>
-          </span>
-          <button
-            className="att-add-staff-btn"
-            onClick={() => setAddStaffOpen(true)}
-          >
-            + Add Site Staff
-          </button>
-        </div>
-
-        {/* Staff rows */}
-        {filteredStaff.length === 0 ? (
-          <div className="att-empty">
-            <p>No payroll added</p>
-          </div>
-        ) : (
-          <div className="att-staff-list">
-            {filteredStaff.map((s) => {
-              const status = dayRecords[s.id] || null;
-              return (
-                <div className="att-staff-card" key={s.id}>
-                  <div className="att-staff-top">
-                    <div className="att-avatar">
-                      {s.name.slice(0, 2).toUpperCase()}
-                    </div>
-                    <span className="att-staff-name">{s.name}</span>
-                    <span className="att-arrow">›</span>
-                  </div>
-                  <div className="att-staff-row">
-                    <span className="att-role-label">{s.role}</span>
-                    <div className="att-btn-group">
-                      <button
-                        className={`att-mark-btn present ${status === "present" ? "active-present" : ""}`}
-                        onClick={() => mark(s.id, "present")}
-                      >
-                        Present
-                      </button>
-                      <button
-                        className={`att-mark-btn absent ${status === "absent" ? "active-absent" : ""}`}
-                        onClick={() => mark(s.id, "absent")}
-                      >
-                        Absent
-                      </button>
-                      <button className="att-more-btn">⌄</button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
-
-      {addStaffOpen && (
-        <AddStaffSheet
-          onSave={handleAddStaff}
-          onClose={() => setAddStaffOpen(false)}
-        />
-      )}
-    </div>
+    </section>
   );
-};
-
-export default AttendanceTab;
+}
