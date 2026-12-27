@@ -1,7 +1,7 @@
 import "./Sidebar.css";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import {
-  MdDashboard, MdConstruction, MdApartment, MdInventory2, MdPayments, MdFactCheck as MdAttendance, MdTaskAlt, MdSettings,
+  MdDashboard, MdApartment, MdInventory2, MdPayments, MdFactCheck as MdAttendance, MdTaskAlt, MdSettings,
   MdPeople,
   MdTask,
   MdFactCheck,
@@ -10,6 +10,7 @@ import {
   MdPersonAdd,
 } from "react-icons/md";
 import { useSelector, useDispatch } from "react-redux";
+import Brand from "../Layout/Brand";
 import { closeSidebar } from "../../redux/slices/uiSlice";
 import { signOut, switchWorkspace } from "../../redux/store";
 
@@ -35,12 +36,7 @@ export default function Sidebar() {
   return (
     <aside className={`sidebar ${open ? "open" : ""}`}>
       <div className="sidebar-header">
-        <div className="ws-brand">
-          <span className="ws-brand-mark" aria-hidden="true">
-            <MdConstruction/>
-          </span>
-          <span>Site Workspace<small>Construction ERP</small></span>
-        </div>
+        <Link to="/" onClick={()=>dispatch(closeSidebar())}><Brand/></Link>
       </div>
       <div className="sidebar-workspace">
         <label>

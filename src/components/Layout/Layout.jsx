@@ -5,6 +5,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { closeSidebar } from "../../redux/slices/uiSlice";
 import Sidebar from "../Sidebar/Sidebar";
 import Header from "../Header/Header";
+import Footer from "./Footer";
 
 const Layout = ({ children }) => {
   const dispatch = useDispatch();
@@ -49,6 +50,7 @@ const Layout = ({ children }) => {
             {children}
           </fieldset>
         </main>
+        <Footer/>
       </div>
     </div>
   );

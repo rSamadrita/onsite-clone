@@ -108,7 +108,7 @@ export default function Dashboard() {
     <div className="ws-page ws-dashboard-page">
       <header className="ws-heading dash-heading">
         <div>
-          <h1>{new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening"}, {user?.name?.split(" ")[0] || "there"} <span aria-hidden="true">👋</span></h1>
+          <h1>{new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening"}, {user?.name?.split(" ")[0] || "there"}</h1>
           <p>Here's what's happening with your projects today.</p>
         </div>
         <div className="dash-heading-actions"><span className="dash-date"><MdCalendarToday aria-hidden="true"/>{new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span>

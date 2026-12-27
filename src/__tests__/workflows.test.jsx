@@ -172,6 +172,43 @@ test("sign-in and server-confirmed project workflow through reports", async () =
   fill("Discussion and decisions *", "Review progress");
   nav("Save meeting");
   await screen.findByRole("heading", { name: "Test meeting" });
+  nav("Party");
+  fill("Name","Test supplier");
+  fill("Phone","9876543210");
+  nav("Save party");
+  await screen.findByRole("heading",{name:"Test supplier"});
+  nav("Attendance");
+  fill("Name","Test worker");
+  fill("Role","Supervisor");
+  nav("Save staff");
+  const worker = await screen.findByLabelText("Attendance for Test worker");
+  fireEvent.change(worker,{target:{value:"present"}});
+  await waitFor(()=>expect(screen.getByLabelText("Attendance for Test worker")).toHaveValue("present"));
+  nav("Inventory");
+  fill("Material name","Test cement");
+  fill("Unit","bags");
+  fill("Opening quantity","20");
+  nav("Add material");
+  await screen.findByRole("cell",{name:"Test cement"});
+  nav("Design");
+  nav("+ Add design");
+  fill("Design / drawing title *","Foundation drawing");
+  fill("Drawing number *","FD-001");
+  fill("Revision *","A");
+  nav("Save design");
+  await screen.findByRole("heading",{name:"Foundation drawing"});
+  nav("Documents");
+  nav("+ Add document");
+  fill("Document title *","Project permit");
+  nav("Save document");
+  await screen.findByRole("heading",{name:"Project permit"});
+  nav("Settings");
+  fill("Site address","Updated address");
+  nav("Save changes");
+  await screen.findByText("Project updated.");
+  expect(screen.getByRole("navigation",{name:"Project modules"})).toBeInTheDocument();
+  expect(screen.getByRole("navigation",{name:"Footer navigation"})).toBeInTheDocument();
+
   fireEvent.click(screen.getByRole("link", { name: "Project report" }));
   expect(
     screen.getByRole("heading", { name: "Reports", exact: true }),

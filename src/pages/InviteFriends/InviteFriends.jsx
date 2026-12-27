@@ -1,10 +1,11 @@
 import { useState } from "react";
-const URL = window.location.origin + "/";
+import { BRAND } from "../../components/Layout/Brand";
+const URL = window.location.origin + (process.env.PUBLIC_URL || "") + "/signup";
 export default function InviteFriends() {
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const shareText = `Hi${name.trim() ? " " + name.trim() : ""}, try Site Workspace: ${URL}`;
+  const shareText = `Hi${name.trim() ? " " + name.trim() : ""}, try ${BRAND}: ${URL}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(shareText);
@@ -46,7 +47,7 @@ export default function InviteFriends() {
             </button>
             <a
               className="ws-button ws-button--secondary"
-              href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Try Site Workspace")}&body=${encodeURIComponent(shareText)}`}
+              href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Try ${BRAND}`)}&body=${encodeURIComponent(shareText)}`}
             >
               Open email draft
             </a>
