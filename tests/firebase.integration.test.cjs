@@ -1,0 +1,91 @@
+// Transpile the actual client modules for a Node integration test, without
+// modifying CRA's module setup. Auth/Firestore are real local emulators.
+process.env.REACT_APP_FIREBASE_EMULATOR='true';
+const { transformFileSync } = require('@babel/core');
+const Module = require('node:module');
+const path = require('node:path');
+const original = Module._extensions['.js'];
+const src = path.resolve('src') + path.sep;
+Module._extensions['.js'] = (module, filename) => {
+  if (!filename.startsWith(src)) return original(module,filename);
+  const {code}=transformFileSync(filename,{babelrc:false,configFile:false,presets:[['@babel/preset-env',{targets:{node:'current'}}]]});
+  return module._compile(code,filename);
+};
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { firebaseApi } = require('../src/firebase/api');
+const { app, auth, db } = require('../src/firebase/client');
+const { initializeApp, deleteApp } = require('firebase/app');
+const { signInWithEmailAndPassword, getAuth, connectAuthEmulator, applyActionCode, signOut } = require('firebase/auth');
+const { getFirestore, connectFirestoreEmulator, getDocFromServer, doc, terminate, onSnapshot } = require('firebase/firestore');
+const password='Integration-test-only-123!';
+const owner='owner@example.test';
+const viewer='viewer@example.test';
+async function verifyEmail(email) {
+  const response=await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-onsite/oobCodes');
+  const {oobCodes}=await response.json();
+  const code=oobCodes.find(x=>x.email===email && x.requestType==='VERIFY_EMAIL');
+  assert.ok(code,'Firebase Auth generated verification email');
+  await applyActionCode(auth,code.oobCode);
+}
+async function register(email,name){
+  await firebaseApi('/auth/register',{method:'POST',body:{email,name,company:'Test company',password}});
+  await assert.rejects(()=>firebaseApi('/auth/login',{method:'POST',body:{email,password}}),/Verify your email/);
+  await verifyEmail(email);
+}
+const login=email=>firebaseApi('/auth/login',{method:'POST',body:{email,password,remember:true}});
+const logout=()=>firebaseApi('/auth/logout',{method:'POST'});
+test('verified registration, two independently signed-in devices, shared data, stale-write conflict, roles, remote logout', {timeout:120000}, async()=>{
+  const secondApp=initializeApp({apiKey:'demo-key',projectId:'demo-onsite',authDomain:'demo-onsite.firebaseapp.com'},'second');
+  const secondAuth=getAuth(secondApp);connectAuthEmulator(secondAuth,'http://127.0.0.1:9099',{disableWarnings:true});
+  const secondDb=getFirestore(secondApp);connectFirestoreEmulator(secondDb,'127.0.0.1',8080);
+  try {
+    await register(owner,'Owner');
+    const first=await login(owner);
+    assert.equal(first.workspace.role,'Admin');
+    await signInWithEmailAndPassword(secondAuth,owner,password);
+    assert.equal(secondAuth.currentUser.uid,auth.currentUser.uid);
+    const wid=first.workspace.id;
+    const watch= new Promise((resolve,reject)=>{
+      let unsubscribe;
+      unsubscribe=onSnapshot(doc(secondDb,'teams',wid),s=>{if(s.data()?.version===1){unsubscribe();resolve();}},reject);
+    });
+    const next=await firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:0,personalVersion:0,action:{type:'projects/addProject',payload:{name:'Cloud project',address:'Test site',startDate:'2026-12-27',endDate:'',value:123}}}});
+    assert.equal(next.workspace.version,1); await watch;
+    const project=next.data.projects.projects[0];
+    const shared=await getDocFromServer(doc(secondDb,'teams',wid,'records','project_'+project.id+'_'+project.id));
+    assert.equal(shared.data().data.name,'Cloud project');
+    await assert.rejects(()=>firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:0,personalVersion:0,action:{type:'projects/addProject',payload:{name:'Stale',address:'Test',startDate:'2026-12-27',endDate:'',value:0}}}}),/changed on another device/);
+    let state=next;
+    const pid=project.id;
+    const write=async action=>state=await firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:state.workspace.version,personalVersion:state.personalVersion,action}});
+    await write({type:'parties/addParty',payload:{projectId:pid,name:'Vendor',type:'Material Supplier',phone:'123',email:'',address:''}});
+    await write({type:'tasks/addTask',payload:{projectId:pid,title:'Task',member:'',dueDate:'',status:'ongoing',notes:''}});
+    await write({type:'transactions/addTransaction',payload:{projectId:pid,type:'Payment In',date:'2026-12-27',amount:50,note:'',partyId:state.data.parties.parties[0].id}});
+    await write({type:'attendance/addStaff',payload:{projectId:pid,name:'Staff',role:'Worker',category:'Site Staff'}});
+    await write({type:'attendance/markAttendance',payload:{projectId:pid,date:'2026-12-27',staffId:state.data.attendance.byProject[pid].staff[0].id,status:'present'}});
+    await write({type:'materials/addMaterial',payload:{projectId:pid,name:'Cement',unit:'Bag',inStock:5}});
+    await write({type:'materials/recordMovement',payload:{projectId:pid,materialId:state.data.materials.byProject[pid][0].id,type:'Used',quantity:1,date:'2026-12-27',note:''}});
+    await write({type:'workspace/saveRecord',payload:{projectId:pid,group:'site',record:{title:'Work summary',date:'2026-12-27',notes:'Progress',workers:'1',weather:''}}});
+    await write({type:'workspace/saveRecord',payload:{projectId:pid,group:'mom',record:{title:'Meeting',date:'2026-12-27',attendees:'Team',notes:'Progress',status:'Open'}}});
+    await write({type:'workspace/saveRecord',payload:{projectId:pid,group:'design',record:{title:'Plan',date:'2026-12-27',reference:'Ref',revision:'1',status:'Draft',url:'',notes:''}}});
+    await write({type:'workspace/saveRecord',payload:{projectId:pid,group:'documents',record:{title:'Permit',date:'2026-12-27',category:'Permit',reference:'Ref',url:'',notes:''}}});
+    await write({type:'workspace/saveCard',payload:{name:'Owner',company:'Test',email:owner,phone:'',title:'',website:''}});
+    await write({type:'workspace/addFeedback',payload:{category:'Feature request',text:'Test'}});
+    assert.equal(state.data.materials.byProject[pid][0].inStock,4);
+    assert.equal(state.data.workspace.card.name,'Owner');
+    assert.equal(state.data.workspace.feedback.length,1);
+    assert.equal(state.data.workspace.byProject[pid].mom[0].title,'Meeting');
+    const created=await firebaseApi('/workspaces/'+wid+'/invite',{method:'POST',body:{email:viewer,role:'Viewer'}});
+    const token=decodeURIComponent(created.link.split('#token=')[1]);
+    await logout();await register(viewer,'Viewer');await login(viewer);
+    const joined=await firebaseApi('/workspaces/join',{method:'POST',body:{token}});
+    assert.equal(joined.workspace.role,'Viewer');assert.equal(joined.data.projects.projects.length,1);assert.equal(joined.data.workspace.card,null);assert.equal(joined.data.workspace.feedback.length,0);
+    await assert.rejects(()=>firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:joined.workspace.version,personalVersion:0,action:{type:'projects/deleteProject',payload:project.id}}}),/permission/);
+    await logout();await login(owner);await firebaseApi('/auth/logout-all',{method:'POST'});
+    await assert.rejects(()=>getDocFromServer(doc(secondDb,'teams',wid)),/permission|denied/i);
+  } finally {
+    await signOut(secondAuth);await terminate(secondDb);await deleteApp(secondApp);
+    await signOut(auth);await terminate(db);await deleteApp(app);
+  }
+});

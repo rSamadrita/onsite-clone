@@ -1,3 +1,4 @@
+export const useFirebase = process.env.NODE_ENV !== "test" && process.env.REACT_APP_BACKEND !== "express";
 // All authenticated requests use same-origin, HttpOnly session cookies.
 // No access or refresh token is ever available to client-side JavaScript.
 export class ApiError extends Error {
@@ -14,6 +15,10 @@ export async function api(
   path,
   { method = "GET", body, activity = true, signal } = {},
 ) {
+  if (useFirebase) {
+    const { firebaseApi } = await import("../firebase/api");
+    return firebaseApi(path, { method, body, activity, signal, actor });
+  }
   let response;
   try {
     response = await fetch("/api" + path, {

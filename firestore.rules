@@ -1,0 +1,334 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Prototype data model: /users/{uid}: private profile, immutable uid and
+    // createdAt; name (1-120 chars), company (0-120 chars), updatedAt timestamp.
+    // No roles or business data are stored here. Other paths remain denied.
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    function uidUnchanged(uid) { return request.resource.data.uid == uid; }
+    function uidNotModified() { return request.resource.data.uid == resource.data.uid; }
+    function isValidUser(uid) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['uid', 'name', 'company', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['uid', 'name', 'company', 'createdAt', 'updatedAt'])
+        && d.uid is string && d.uid.size() <= 128 && uidUnchanged(uid)
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && d.company is string && d.company.size() <= 120
+        && d.createdAt is timestamp && d.updatedAt == request.time;
+    }
+    match /users/{uid} {
+      allow get: if active() && isOwner(uid);
+      allow create: if isOwner(uid) && (!request.auth.token.email_verified || active()) && isValidUser(uid) && request.resource.data.createdAt == request.time;
+      allow update: if active() && isOwner(uid) && isValidUser(uid)
+        && uidNotModified() && request.resource.data.createdAt == resource.data.createdAt;
+      allow list, delete: if false;
+    }
+
+    // /teams/{id}: workspace metadata; owner ID immutable; members by UID.
+    // /teams/{id}/members/{uid}: public name, UID, role, join source and time.
+    // /teams/{id}/invites/{id}: email-bound, expiring one-use invitation.
+    // /teams/{id}/records/{id}: one validated domain record per document.
+    // /users/{uid}/personal/{id}: card and feedback data, visible to owner only.
+    // /users/{uid}/state/{personal,security}: revision and revocation cutoff.
+    function verified() { return isAuthenticated() && request.auth.token.email_verified == true; }
+    function active() {
+      return verified() && (
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid)/state/security)
+        || request.auth.token.auth_time * 1000 >= get(/databases/$(database)/documents/users/$(request.auth.uid)/state/security).data.revokedAt.toMillis()
+      );
+    }
+    function teamPath(wid) { return /databases/$(database)/documents/teams/$(wid); }
+    function memberPath(wid,uid) { return /databases/$(database)/documents/teams/$(wid)/members/$(uid); }
+    function invitePath(wid,id) { return /databases/$(database)/documents/teams/$(wid)/invites/$(id); }
+    function member(wid) { return active() && exists(teamPath(wid)) && exists(memberPath(wid,request.auth.uid)); }
+    function role(wid) { return get(memberPath(wid,request.auth.uid)).data.role; }
+    function admin(wid) { return member(wid) && role(wid) == 'Admin'; }
+    function validRole(r) { return r in ['Admin','Project manager','Site supervisor','Finance','Viewer']; }
+    function str(x,min,max) { return x is string && x.size() >= min && x.size() <= max; }
+    function num(x) { return x is number && x >= 0 && x <= 1000000000000; }
+    function date(x) { return x is string && x.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function optDate(x) { return x == '' || date(x); }
+    function iso(x) { return str(x,20,30) && x.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*Z$'); }
+    function identifier(x) { return str(x,1,128) && x.matches('^[A-Za-z0-9_-]+$'); }
+    function optionalId(x) { return x == null || x == '' || identifier(x); }
+    function optionalText(x) { return str(x,0,4000); }
+    function url(x) { return str(x,0,4000) && (x == '' || x.matches('^https?://.*')); }
+    function validTeam(d,wid) {
+      return d.keys().hasAll(['ownerId','name','version','createdAt','updatedAt'])
+        && d.keys().hasOnly(['ownerId','name','version','createdAt','updatedAt'])
+        && d.ownerId == wid && str(d.name,1,120) && d.version is int && d.version >= 0
+        && d.createdAt is timestamp && d.updatedAt == request.time;
+    }
+    function validMember(d,uid) {
+      return d.keys().hasAll(['uid','role','name','inviteId','joinedAt'])
+        && d.keys().hasOnly(['uid','role','name','inviteId','joinedAt'])
+        && d.uid == uid && validRole(d.role) && str(d.name,1,120)
+        && str(d.inviteId,0,128) && d.joinedAt is timestamp;
+    }
+    function validInvite(d) {
+      return d.keys().hasAll(['email','role','expiresAt','createdAt'])
+        && d.keys().hasOnly(['email','role','expiresAt','createdAt'])
+        && str(d.email,3,254) && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && validRole(d.role) && d.createdAt == request.time && d.expiresAt is timestamp
+        && d.expiresAt > request.time && d.expiresAt <= request.time + duration.value(72,'h');
+    }
+    function validJoin(wid,d) {
+      let i = get(invitePath(wid,d.inviteId)).data;
+      return d.inviteId != '' && exists(teamPath(wid)) && i.email == request.auth.token.email.lower()
+        && i.role == d.role && i.expiresAt > request.time && !existsAfter(invitePath(wid,d.inviteId));
+    }
+    function canWrite(wid,kind) {
+      let r=role(wid);
+      return member(wid) && (
+        r == 'Admin'
+        || (kind == 'project' && r == 'Project manager')
+        || (kind == 'party' && r in ['Project manager','Finance'])
+        || (kind == 'transaction' && r == 'Finance')
+        || (kind in ['task','staff','attendance','material','movement','site','mom','design','documents'] && r in ['Project manager','Site supervisor'])
+      );
+    }
+    function bumped(wid) {
+      return getAfter(teamPath(wid)).data.version == get(teamPath(wid)).data.version + 1;
+    }
+    function validEnvelope(d,id) {
+      return d.keys().hasAll(['kind','projectId','data']) && d.keys().hasOnly(['kind','projectId','data'])
+        && str(d.kind,1,30) && str(d.projectId,0,128) && d.data is map && identifier(d.data.id)
+        && id == d.kind + '_' + (d.projectId == '' ? '-' : d.projectId) + '_' + d.data.id;
+    }
+    function validRecord(d,id) {
+      return validEnvelope(d,id) && (
+(d.kind == 'project' && validProject(d.data))
+        || (d.kind == 'party' && validParty(d.data))
+        || (d.kind == 'task' && validTask(d.data))
+        || (d.kind == 'transaction' && validTransaction(d.data))
+        || (d.kind == 'staff' && validStaff(d.data))
+        || (d.kind == 'attendance' && validAttendance(d.data))
+        || (d.kind == 'material' && validMaterial(d.data))
+        || (d.kind == 'movement' && validMovement(d.data))
+        || (d.kind == 'site' && validSite(d.data))
+        || (d.kind == 'mom' && validMom(d.data))
+        || (d.kind == 'design' && validDesign(d.data))
+        || (d.kind == 'documents' && validDocuments(d.data))
+        || (d.kind == 'card' && validCard(d.data))
+        || (d.kind == 'feedback' && validFeedback(d.data))
+      );
+    }
+    function validProject(d) { return d.keys().hasAll(['id', 'name', 'address', 'startDate', 'endDate', 'value', 'status', 'latitude', 'longitude', 'createdAt'])
+      && d.keys().hasOnly(['id', 'name', 'address', 'startDate', 'endDate', 'value', 'status', 'latitude', 'longitude', 'createdAt'])
+      && identifier(d.id)
+      && str(d.name,1,120)
+      && str(d.address,1,4000)
+      && date(d.startDate)
+      && optDate(d.endDate)
+      && num(d.value)
+      && d.status in ['active', 'on_hold', 'completed']
+      && (d.latitude == null || (d.latitude is number && d.latitude >= -90 && d.latitude <= 90))
+      && (d.longitude == null || (d.longitude is number && d.longitude >= -180 && d.longitude <= 180))
+      && iso(d.createdAt)
+      && (d.endDate == '' || d.endDate >= d.startDate); }
+    function validParty(d) { return d.keys().hasAll(['id', 'projectId', 'type', 'name', 'phone', 'email', 'address'])
+      && d.keys().hasOnly(['id', 'projectId', 'type', 'name', 'phone', 'email', 'address'])
+      && identifier(d.id)
+      && identifier(d.projectId)
+      && d.type in ['Client', 'Staff', 'Worker', 'Investor', 'Material Supplier', 'Labour Contractor', 'Equipment Supplier']
+      && str(d.name,1,4000)
+      && str(d.phone,1,4000)
+      && optionalText(d.email)
+      && optionalText(d.address); }
+    function validTask(d) { return d.keys().hasAll(['id', 'title', 'status', 'createdAt'])
+      && d.keys().hasOnly(['id', 'title', 'status', 'createdAt', 'member', 'dueDate', 'notes', 'completedAt'])
+      && identifier(d.id)
+      && str(d.title,1,4000)
+      && d.status in ['not_started', 'ongoing', 'completed']
+      && iso(d.createdAt)
+      && (!('member' in d) || optionalText(d.member))
+      && (!('dueDate' in d) || optDate(d.dueDate))
+      && (!('notes' in d) || optionalText(d.notes))
+      && (!('completedAt' in d) || (d.completedAt == null || iso(d.completedAt))); }
+    function validTransaction(d) { return d.keys().hasAll(['id', 'type', 'amount', 'date', 'createdAt'])
+      && d.keys().hasOnly(['id', 'type', 'amount', 'date', 'createdAt', 'note', 'partyId'])
+      && identifier(d.id)
+      && d.type in ['Payment In', 'Payment Out', 'Material Purchase', 'Material Transfer', 'Other Expense', 'Equipment Expense', 'I Paid', 'I Received', 'Invoice Issued']
+      && (num(d.amount) && d.amount > 0)
+      && date(d.date)
+      && iso(d.createdAt)
+      && (!('note' in d) || optionalText(d.note))
+      && (!('partyId' in d) || optionalId(d.partyId)); }
+    function validStaff(d) { return d.keys().hasAll(['id', 'name', 'role', 'category'])
+      && d.keys().hasOnly(['id', 'name', 'role', 'category'])
+      && identifier(d.id)
+      && str(d.name,1,4000)
+      && str(d.role,1,4000)
+      && d.category in ['Site Staff', 'Labour Contractor']; }
+    function validAttendance(d) { return d.keys().hasAll(['id', 'date', 'staffId', 'status'])
+      && d.keys().hasOnly(['id', 'date', 'staffId', 'status'])
+      && identifier(d.id)
+      && date(d.date)
+      && identifier(d.staffId)
+      && d.status in ['present', 'absent', 'leave', 'week_off']
+      && d.id == d.date + '_' + d.staffId; }
+    function validMaterial(d) { return d.keys().hasAll(['id', 'name', 'unit', 'inStock', 'createdAt'])
+      && d.keys().hasOnly(['id', 'name', 'unit', 'inStock', 'createdAt'])
+      && identifier(d.id)
+      && str(d.name,1,4000)
+      && str(d.unit,1,4000)
+      && num(d.inStock)
+      && iso(d.createdAt); }
+    function validMovement(d) { return d.keys().hasAll(['id', 'materialId', 'materialName', 'unit', 'type', 'quantity', 'date', 'note', 'destinationId'])
+      && d.keys().hasOnly(['id', 'materialId', 'materialName', 'unit', 'type', 'quantity', 'date', 'note', 'destinationId', 'sourceId'])
+      && identifier(d.id)
+      && identifier(d.materialId)
+      && str(d.materialName,1,4000)
+      && str(d.unit,1,4000)
+      && d.type in ['Request', 'Received', 'Purchased', 'Used', 'Subcontractor issue', 'Transfer', 'Transfer received']
+      && (num(d.quantity) && d.quantity > 0)
+      && date(d.date)
+      && optionalText(d.note)
+      && optionalId(d.destinationId)
+      && (!('sourceId' in d) || optionalId(d.sourceId)); }
+    function validSite(d) { return d.keys().hasAll(['id', 'title', 'date', 'notes', 'createdAt'])
+      && d.keys().hasOnly(['id', 'title', 'date', 'notes', 'createdAt', 'weather', 'workers'])
+      && identifier(d.id)
+      && str(d.title,1,4000)
+      && date(d.date)
+      && str(d.notes,1,4000)
+      && iso(d.createdAt)
+      && (!('weather' in d) || optionalText(d.weather))
+      && (!('workers' in d) || (num(d.workers) || (str(d.workers,0,10) && d.workers.matches("^[0-9]*$")))); }
+    function validMom(d) { return d.keys().hasAll(['id', 'title', 'date', 'attendees', 'notes', 'status', 'createdAt'])
+      && d.keys().hasOnly(['id', 'title', 'date', 'attendees', 'notes', 'status', 'createdAt', 'action', 'owner', 'dueDate'])
+      && identifier(d.id)
+      && str(d.title,1,4000)
+      && date(d.date)
+      && str(d.attendees,1,4000)
+      && str(d.notes,1,4000)
+      && d.status in ['Open', 'In progress', 'Closed']
+      && iso(d.createdAt)
+      && (!('action' in d) || optionalText(d.action))
+      && (!('owner' in d) || optionalText(d.owner))
+      && (!('dueDate' in d) || optDate(d.dueDate)); }
+    function validDesign(d) { return d.keys().hasAll(['id', 'title', 'reference', 'revision', 'date', 'status', 'createdAt'])
+      && d.keys().hasOnly(['id', 'title', 'reference', 'revision', 'date', 'status', 'createdAt', 'url', 'notes'])
+      && identifier(d.id)
+      && str(d.title,1,4000)
+      && str(d.reference,1,4000)
+      && str(d.revision,1,4000)
+      && date(d.date)
+      && d.status in ['Draft', 'In review', 'Approved', 'Superseded']
+      && iso(d.createdAt)
+      && (!('url' in d) || url(d.url))
+      && (!('notes' in d) || optionalText(d.notes)); }
+    function validDocuments(d) { return d.keys().hasAll(['id', 'title', 'category', 'date', 'createdAt'])
+      && d.keys().hasOnly(['id', 'title', 'category', 'date', 'createdAt', 'reference', 'url', 'notes'])
+      && identifier(d.id)
+      && str(d.title,1,4000)
+      && d.category in ['Contract', 'Permit', 'Invoice', 'Safety', 'Other']
+      && date(d.date)
+      && iso(d.createdAt)
+      && (!('reference' in d) || optionalText(d.reference))
+      && (!('url' in d) || url(d.url))
+      && (!('notes' in d) || optionalText(d.notes)); }
+    function validCard(d) { return d.keys().hasAll(['id', 'name'])
+      && d.keys().hasOnly(['id', 'name', 'company', 'email', 'phone', 'title', 'website'])
+      && identifier(d.id)
+      && str(d.name,1,4000)
+      && (!('company' in d) || optionalText(d.company))
+      && (!('email' in d) || optionalText(d.email))
+      && (!('phone' in d) || optionalText(d.phone))
+      && (!('title' in d) || optionalText(d.title))
+      && (!('website' in d) || url(d.website))
+      && d.id == 'card'; }
+    function validFeedback(d) { return d.keys().hasAll(['id', 'category', 'text', 'date'])
+      && d.keys().hasOnly(['id', 'category', 'text', 'date'])
+      && identifier(d.id)
+      && d.category in ['Feature request', 'Bug report', 'Usability', 'Other']
+      && str(d.text,1,4000)
+      && iso(d.date); }
+
+    function scoped(wid,d) {
+      return identifier(d.projectId) && (
+        (d.kind == 'project' && d.data.id == d.projectId)
+        || (d.kind != 'project' && d.kind != 'card' && d.kind != 'feedback'
+          && existsAfter(/databases/$(database)/documents/teams/$(wid)/records/$('project_' + d.projectId + '_' + d.projectId))
+          && (d.kind != 'party' || d.data.projectId == d.projectId))
+      );
+    }
+    function immutableRecord() {
+      return request.resource.data.kind == resource.data.kind
+        && request.resource.data.projectId == resource.data.projectId
+        && request.resource.data.data.id == resource.data.data.id
+        && request.resource.data.data.get('createdAt',null) == resource.data.data.get('createdAt',null);
+    }
+    match /teams/{wid} {
+      allow get: if active() && (isOwner(wid) || member(wid));
+      allow create: if active() && isOwner(wid) && validTeam(request.resource.data,wid)
+        && request.resource.data.version == 0 && request.resource.data.createdAt == request.time
+        && getAfter(memberPath(wid,request.auth.uid)).data.role == 'Admin';
+      allow update: if member(wid) && role(wid) != 'Viewer' && validTeam(request.resource.data,wid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['version','updatedAt'])
+        && request.resource.data.version == resource.data.version + 1;
+      allow list, delete: if false;
+      match /members/{uid} {
+        allow read: if member(wid) || (active() && isOwner(uid));
+        allow create: if active() && isOwner(uid) && validMember(request.resource.data,uid)
+          && request.resource.data.joinedAt == request.time
+          && ((uid == wid && request.resource.data.role == 'Admin' && request.resource.data.inviteId == ''
+             && !exists(teamPath(wid)) && getAfter(teamPath(wid)).data.ownerId == uid)
+             || (uid != wid && validJoin(wid,request.resource.data)));
+        allow update: if admin(wid) && uid != wid && uid != request.auth.uid
+          && validMember(request.resource.data,uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']);
+        allow delete: if admin(wid) && uid != wid && uid != request.auth.uid;
+      }
+      match /invites/{id} {
+        allow get: if active() && (admin(wid) || (resource.data.email == request.auth.token.email.lower() && resource.data.expiresAt > request.time));
+        allow list: if admin(wid);
+        allow create: if admin(wid) && validInvite(request.resource.data);
+        allow update: if false;
+        allow delete: if admin(wid) || (active() && resource.data.email == request.auth.token.email.lower()
+          && resource.data.expiresAt > request.time && !exists(memberPath(wid,request.auth.uid))
+          && getAfter(memberPath(wid,request.auth.uid)).data.inviteId == id);
+      }
+      match /records/{id} {
+        allow read: if member(wid);
+        allow create: if canWrite(wid,request.resource.data.kind) && bumped(wid)
+          && validRecord(request.resource.data,id) && scoped(wid,request.resource.data);
+        allow update: if canWrite(wid,resource.data.kind) && bumped(wid)
+          && validRecord(request.resource.data,id) && scoped(wid,request.resource.data) && immutableRecord();
+        allow delete: if canWrite(wid,resource.data.kind) && bumped(wid) && (resource.data.kind != 'project' || admin(wid));
+      }
+    }
+    // Collection group query is constrained by uid == auth.uid; another team's
+    // members cannot be enumerated through this query.
+    match /{path=**}/members/{uid} {
+      allow list: if active() && resource.data.uid == request.auth.uid;
+    }
+    function validRevision(d) {
+      return d.keys().hasAll(['version','updatedAt']) && d.keys().hasOnly(['version','updatedAt'])
+        && d.version is int && d.version > 0 && d.updatedAt == request.time;
+    }
+    function personalPath(uid) { return /databases/$(database)/documents/users/$(uid)/state/personal; }
+    function personalBump(uid) {
+      return getAfter(personalPath(uid)).data.version == (exists(personalPath(uid)) ? get(personalPath(uid)).data.version + 1 : 1);
+    }
+    match /users/{uid}/state/personal {
+      allow get: if active() && isOwner(uid);
+      allow create: if active() && isOwner(uid) && validRevision(request.resource.data) && request.resource.data.version == 1;
+      allow update: if active() && isOwner(uid) && validRevision(request.resource.data) && request.resource.data.version == resource.data.version + 1;
+    }
+    function validCutoff(d) { return d.keys().hasOnly(['revokedAt']) && d.keys().hasAll(['revokedAt']) && d.revokedAt == request.time; }
+    match /users/{uid}/state/security {
+      allow get: if verified() && isOwner(uid);
+      allow create, update: if active() && isOwner(uid) && validCutoff(request.resource.data);
+    }
+    function validPersonal(d,id) { return validRecord(d,id) && d.projectId == '' && d.kind in ['card','feedback']; }
+    match /users/{uid}/personal/{id} {
+      allow read: if active() && isOwner(uid);
+      allow create: if active() && isOwner(uid) && personalBump(uid) && validPersonal(request.resource.data,id);
+      allow update: if active() && isOwner(uid) && personalBump(uid) && validPersonal(request.resource.data,id) && immutableRecord();
+      allow delete: if active() && isOwner(uid) && personalBump(uid);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -2,13 +2,14 @@
   "name": "onsite-clone",
   "version": "0.1.0",
   "private": true,
-  "homepage": "/",
+  "homepage": "/onsite-clone",
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^13.5.0",
+    "firebase": "^13.5.1",
     "react": "^19.2.7",
     "react-datepicker": "^9.1.0",
     "react-dom": "^19.2.7",
@@ -25,9 +26,11 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "build:fullstack": "PUBLIC_URL=/ npm run build && npm --prefix server run build",
+    "build:fullstack": "REACT_APP_BACKEND=express PUBLIC_URL=/ npm run build && npm --prefix server run build",
     "start:server": "npm --prefix server start",
-    "test:server": "npm --prefix server test"
+    "test:server": "npm --prefix server test",
+    "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-onsite \"node --test tests/firestore.rules.test.mjs\"",
+    "test:firebase": "npx -y firebase-tools@latest emulators:exec --only auth,firestore --project demo-onsite \"node --test --test-concurrency=1 tests/firestore.rules.test.mjs tests/firebase.integration.test.cjs\""
   },
   "eslintConfig": {
     "extends": [
@@ -48,9 +51,10 @@
     ]
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "gh-pages": "^6.3.0",
-    "sass": "^1.101.0",
-    "http-proxy-middleware": "2.0.10"
+    "http-proxy-middleware": "2.0.10",
+    "sass": "^1.101.0"
   },
   "jest": {
     "moduleNameMapper": {

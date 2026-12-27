@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import AuthLayout from "../../components/Layout/AuthLayout";
-import { api } from "../../utils/api";
+import { api, useFirebase } from "../../utils/api";
 export default function SignUp() {
-  const [form, setForm] = useState({ name: "", email: "", company: "" });
+  const [form, setForm] = useState({ name: "", email: "", company: "", password: "" });
   const [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [sent, setSent] = useState(false);
@@ -25,8 +25,7 @@ export default function SignUp() {
       <div>
         <h2>Create an account</h2>
         <p className="ws-muted">
-          Verify your email, then choose a password to access your workspace on
-          any device.
+          {useFirebase ? "Create a password and verify your email to access your workspace on any device." : "Verify your email, then choose a password to access your workspace on any device."}
         </p>
       </div>
       {error && (
@@ -62,6 +61,7 @@ export default function SignUp() {
               />
             </label>
           ))}
+          {useFirebase && <label>Password (at least 12 characters)<input type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={form.password} onChange={e=>setForm(prev=>({...prev,password:e.target.value}))}/></label>}
           <button className="ws-button" disabled={loading}>
             {loading ? "Sending…" : "Send verification email"}
           </button>
