@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { MdApartment, MdAccountBalanceWallet, MdCurrencyRupee, MdGroups, MdPersonAdd, MdFactCheck, MdInventory2, MdTaskAlt, MdReceiptLong, MdCalendarToday, MdArrowForward, MdChevronLeft, MdChevronRight } from "react-icons/md";
+import { MdApartment, MdAccountBalanceWallet, MdCurrencyRupee, MdGroups, MdPersonAdd, MdFactCheck, MdInventory2, MdTaskAlt, MdReceiptLong, MdCalendarToday, MdArrowForward, MdChevronLeft, MdChevronRight, MdSearch, MdAssessment, MdAdd } from "react-icons/md";
 import BudgetTrend from "./BudgetTrend";
+import ProjectCard from "./ProjectCard";
 import Dialog from "../../components/Workspace/Dialog";
 import { deleteProject } from "../../redux/slices/projectSlice";
 import {
@@ -10,7 +11,6 @@ import {
   displayDate,
   money,
   projectStatus,
-  taskProgress,
   transactionTotals,
   EMPTY_LIST,
 } from "../../utils/domain.mjs";
@@ -135,83 +135,32 @@ export default function Dashboard() {
         <section className="ws-panel"><h2>Quick actions</h2><div className="dash-quick-actions">{quickActions.map(([label,tab,Icon])=><button key={tab} className="dash-quick" data-tone={tab} disabled={tab==="Site"&&!canManage} onClick={()=>tab==="Site"?setShowModal(true):openModule(tab)}><span className="tone-icon"><Icon aria-hidden="true"/></span><span>{label}</span></button>)}</div></section>
         <section className="ws-panel"><h2>Today's activity</h2>{todaysActivity.length?<div className="dash-activity">{todaysActivity.map(({project,tab,title})=><Link data-tone={tab} to={`/project/${project.id}?tab=${tab}`} key={`${project.id}-${tab}`}><i/><div><strong>{title}</strong><small>{project.name}</small></div><MdArrowForward aria-hidden="true"/></Link>)}</div>:<p className="ws-empty">No site activity recorded today.</p>}</section>
       </div>
-      <section className="ws-panel" id="projects">
-        <div className="ws-heading">
-          <h2>Projects</h2>
-          <Link className="ws-button ws-button--secondary" to="/reports">
-            View reports
-          </Link>
+      <section className="ws-panel dash-projects" id="projects">
+        <div className="ws-heading dash-projects__heading">
+          <div><h2>Projects</h2><p className="ws-muted">{matching.length === projects.length ? `${projects.length} ${projects.length===1?"project":"projects"}` : `${matching.length} of ${projects.length} projects`}</p></div>
+          <div className="ws-actions">
+            <Link className="ws-button ws-button--secondary" to="/reports"><MdAssessment aria-hidden="true"/> View reports</Link>
+            {canManage && <button className="ws-button" onClick={()=>setShowModal(true)}><MdAdd aria-hidden="true"/> New project</button>}
+          </div>
         </div>
-        <div className="ws-toolbar">
-          <label className="ws-field">
+        <div className="ws-toolbar dash-projects__toolbar">
+          <label className="ws-field dash-projects__search">
             Search
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Project or address"
-            />
+            <span className="dash-projects__search-input"><MdSearch aria-hidden="true"/><input type="search" value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Project or address"/></span>
           </label>
-          <label className="ws-field">
+          <label className="ws-field dash-projects__filter">
             Status
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              {["All", ...statuses].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
+            <select value={status} onChange={(event)=>setStatus(event.target.value)}>
+              {["All", ...statuses].map(item=><option key={item}>{item}</option>)}
             </select>
           </label>
         </div>
         {matching.length ? (
-          <div className="ws-grid">
-            {matching.map((project) => (
-              <article key={project.id} className="ws-record dash-project-card">
-                <div className="ws-heading">
-                  <h3>{project.name}</h3>
-                  <span
-                    data-status={projectStatus(project)}
-                    className={`ws-chip${projectStatus(project) === "Overdue" ? " ws-chip--warning" : ""}`}
-                  >
-                    {projectStatus(project)}
-                  </span>
-                </div>
-                <p>{project.address}</p>
-                <p className="ws-muted">
-                  {displayDate(project.startDate)} –{" "}
-                  {displayDate(project.endDate)}
-                </p>
-                <strong>{money(project.value)}</strong>
-                <p>Task completion: {taskProgress(tasks[project.id])}%</p>
-                <progress
-                  className="ws-progress"
-                  max="100"
-                  value={taskProgress(tasks[project.id])}
-                  aria-label="Task completion"
-                />
-                <div className="ws-actions">
-                  <Link className="ws-button" to={`/project/${project.id}`}>
-                    Open project
-                  </Link>
-                  {canDelete && (
-                    <button
-                      className="ws-button ws-button--danger"
-                      onClick={() => setDeleteTarget(project)}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
+          <div className="dash-project-grid">
+            {matching.map(project=><ProjectCard key={project.id} project={project} today={today} tasks={tasks[project.id]} transactions={transactions[project.id]} canDelete={canDelete} onDelete={setDeleteTarget}/>)}
           </div>
         ) : (
-          <p className="ws-empty">
-            {projects.length
-              ? "No matching projects."
-              : "Create your first project to start tracking site activity."}
-          </p>
+          <div className="dash-projects__empty ws-empty"><MdApartment aria-hidden="true"/><strong>{projects.length ? "No matching projects" : "No projects yet"}</strong><p>{projects.length ? "Try adjusting your search or status filter." : "Create your first project to start tracking site activity."}</p>{projects.length>0&&<button className="ws-button ws-button--secondary" onClick={()=>{setSearch("");setStatus("All");}}>Clear filters</button>}</div>
         )}
       </section>
       <section className="ws-panel">
