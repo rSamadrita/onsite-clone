@@ -1,0 +1,113 @@
+.project-donut {
+  align-content: start;
+}
+.project-donut__figure {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.project-donut__ring {
+  width: min(100%, 350px);
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  background: var(--project-ring);
+  outline: 1px solid var(--workspace-line);
+  outline-offset: 2px;
+}
+.project-donut__center {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  position: absolute;
+  inset: 8%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 50%;
+  padding: 7% 10%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--workspace-line);
+  color: var(--workspace-ink);
+}
+.project-donut__total {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  margin: 0;
+  padding: 0 5px 3px;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  border-radius: 5px;
+  min-width: 0;
+  font: inherit;
+  line-height: 1.05;
+}
+.project-donut__total strong {
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.project-donut__total span {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--workspace-muted);
+}
+.project-donut__stats {
+  display: grid;
+  gap: 1px;
+  width: min(100%, 174px);
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.project-donut__stats button {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  width: 100%;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--workspace-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+.project-donut__stats button:hover,
+.project-donut__stats button[aria-pressed="true"],
+.project-donut__total:hover {
+  background: var(--workspace-surface);
+  border-color: var(--workspace-line);
+}
+.project-donut__stats strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+}
+.project-donut__swatch {
+  background: var(--status-color);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--workspace-control);
+}
+.project-donut__caption {
+  text-align: center;
+  font-size: 0.8rem;
+}
+@media (max-width: 360px) {
+  .project-donut__center { inset: 6%; padding: 7% 9%; gap: 2px; }
+  .project-donut__total strong { font-size: 1.5rem; }
+  .project-donut__stats button { font-size: 0.72rem; padding-block: 2px; }
+}
+@media print {
+  .project-donut__ring { print-color-adjust: exact; }
+}

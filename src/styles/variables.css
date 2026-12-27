@@ -1,27 +1,32 @@
-:root{
+:root {
+  --primary: #8b1221;
+  --primary-dark: #630b18;
+  --primary-light: #b34453;
+  --cream: #fff8eb;
+  --cream-deep: #f3e5d1;
+  --paper: #fffdf8;
+  --white: #ffffff;
+  --bg: var(--cream);
+  --card: var(--paper);
+  --border: #e4d2bd;
+  --text: #382323;
+  --secondary: #705650;
+  --danger: #8b1221;
+  --success: #286346;
+  --radius: 12px;
+  --shadow: 0 4px 14px rgb(76 25 22 / 8%);
 
---primary:#510400;
+  --workspace-ink: var(--text);
+  --workspace-accent: var(--primary);
+  --workspace-muted: var(--secondary);
+  --workspace-line: var(--border);
+  --workspace-surface: #f8eedf;
+  --workspace-control: #a78a7c;
+  --workspace-chart-expense: #ac753b;
 
---primary-light:#6b0b00;
-
---white:#ffffff;
-
---bg:#f8f8f8;
-
---card:#ffffff;
-
---border:#e4e4e4;
-
---text:#212121;
-
---secondary:#666;
-
---danger:#d32f2f;
-
---success:#008060;
-
---radius:12px;
-
---shadow:0 4px 10px rgba(0,0,0,.08);
-
+  --chart-active: #8b1221;
+  --chart-upcoming: #c56b78;
+  --chart-overdue: #4b0b16;
+  --chart-hold: #ac753b;
+  --chart-completed: #e1c397;
 }

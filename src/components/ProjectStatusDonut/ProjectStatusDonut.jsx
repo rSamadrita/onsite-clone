@@ -1,96 +1,93 @@
 import "./ProjectStatusDonut.css";
-import { useNavigate } from "react-router-dom";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { projectStatus } from "../../utils/domain.mjs";
 
-const COLORS = ["#27ae60", "#2f80ed", "#f2994a"];
+export const PROJECT_STATUSES = [
+  "Active",
+  "Upcoming",
+  "Overdue",
+  "On hold",
+  "Completed",
+];
 
-const CustomLabel = ({ cx, cy, total }) => (
-  <>
-    <text x={cx} y={cy - 8} textAnchor="middle" fill="#1d2939" fontSize={28} fontWeight={700}>
-      {total}
-    </text>
-    <text x={cx} y={cy + 14} textAnchor="middle" fill="#8b8b8b" fontSize={12}>
-      Total
-    </text>
-  </>
-);
+const colors = [
+  "var(--chart-active)",
+  "var(--chart-upcoming)",
+  "var(--chart-overdue)",
+  "var(--chart-hold)",
+  "var(--chart-completed)",
+];
 
-const ProjectStatusDonut = ({ projects }) => {
-  const navigate = useNavigate();
+export default function ProjectStatusDonut({
+  projects,
+  today,
+  selectedStatus = "All",
+  onFilter,
+}) {
+  const total = projects.length;
+  const counts = Object.fromEntries(PROJECT_STATUSES.map((status) => [status, 0]));
+  projects.forEach((project) => {
+    counts[projectStatus(project, today)] += 1;
+  });
+  const data = PROJECT_STATUSES.map((label, index) => ({
+    label,
+    count: counts[label],
+    color: colors[index],
+  }));
 
-  const active    = projects.filter((p) => p.status === "active"    || !p.status).length;
-  const completed = projects.filter((p) => p.status === "completed").length;
-  const upcoming  = projects.filter((p) => p.status === "upcoming" ).length;
-  const total     = projects.length;
-
-  const data = [
-    { name: "Active Projects", value: active    || 0, color: COLORS[0] },
-    { name: "Completed",       value: completed || 0, color: COLORS[1] },
-    { name: "Upcoming",        value: upcoming  || 0, color: COLORS[2] },
-  ];
-
-  // Always show something in the donut when there's no real data
-  const chartData = total === 0
-    ? [{ name: "No Projects", value: 1, color: "#e5e7eb" }]
-    : data;
+  let cumulative = 0;
+  const stops = data
+    .filter(({ count }) => count > 0)
+    .map(({ count, color }) => {
+      const start = (cumulative / total) * 100;
+      cumulative += count;
+      return `${color} ${start}% ${(cumulative / total) * 100}%`;
+    });
+  const chart = total
+    ? `conic-gradient(${stops.join(", ")})`
+    : "var(--workspace-line)";
 
   return (
-    <div className="project-donut">
-      <div className="project-donut__header">
-        <h3 className="project-donut__title">Project Status</h3>
-      </div>
-
-      <div className="project-donut__body">
-        {/* Donut */}
-        <div className="project-donut__chart">
-          <ResponsiveContainer width="100%" height={180}>
-            <PieChart>
-              <Pie
-                data={chartData}
-                cx="50%"
-                cy="50%"
-                innerRadius={55}
-                outerRadius={80}
-                paddingAngle={3}
-                dataKey="value"
-                label={false}
-              >
-                {chartData.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} />
-                ))}
-              </Pie>
-              {total > 0 && (
-                <Tooltip
-                  formatter={(value, name) => [value, name]}
-                  contentStyle={{ borderRadius: 10, fontSize: 13 }}
-                />
-              )}
-            </PieChart>
-          </ResponsiveContainer>
-          {/* Center label rendered absolutely */}
+    <section className="ws-panel project-donut" aria-label="Project status">
+      <h2>Project status</h2>
+      <figure className="project-donut__figure" aria-label="Project status donut chart">
+        <div className="project-donut__ring" style={{ "--project-ring": chart }}>
           <div className="project-donut__center">
-            <span className="project-donut__total">{total}</span>
-            <span className="project-donut__total-label">Total</span>
+            <button
+              type="button"
+              className="project-donut__total"
+              aria-label={`All projects: ${total}`}
+              aria-pressed={selectedStatus === "All"}
+              onClick={() => onFilter("All")}
+            >
+              <strong>{total.toLocaleString("en-IN")}</strong>
+              <span>Total projects</span>
+            </button>
+            <ul className="project-donut__stats">
+              {data.map(({ label, count, color }) => (
+                <li key={label}>
+                  <button
+                    type="button"
+                    aria-label={`Filter projects: ${label} (${count})`}
+                    aria-pressed={selectedStatus === label}
+                    onClick={() => onFilter(label)}
+                  >
+                    <span
+                      className="project-donut__swatch"
+                      style={{ "--status-color": color }}
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                    <strong>{count.toLocaleString("en-IN")}</strong>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
-
-        {/* Legend */}
-        <ul className="project-donut__legend">
-          {data.map((item) => (
-            <li key={item.name} className="project-donut__legend-item">
-              <span className="project-donut__legend-dot" style={{ background: item.color }} />
-              <span className="project-donut__legend-name">{item.name}</span>
-              <span className="project-donut__legend-count">{item.value}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <button className="project-donut__btn" onClick={() => navigate("/projects")}>
-        View All Projects &rsaquo;
-      </button>
-    </div>
+        <figcaption className="ws-muted project-donut__caption">
+          Select a status to filter your project list.
+        </figcaption>
+      </figure>
+    </section>
   );
-};
-
-export default ProjectStatusDonut;
+}
