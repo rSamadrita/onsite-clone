@@ -7,6 +7,8 @@ import attendance from "../redux/slices/attendanceSlice";
 import materials from "../redux/slices/materialSlice";
 import workspace from "../redux/slices/workspaceSlice";
 
+import { OPERATIONS, validateEntry } from "../utils/operations.mjs";
+
 const reduce = combineReducers({ projects, parties, tasks, transactions, attendance, materials, workspace });
 export const emptyData = () => reduce(undefined, { type: "init" });
 const strip = (value) => JSON.parse(JSON.stringify(value));
@@ -63,7 +65,7 @@ export function hydrate(records, privateRecords = []) {
         ((state.workspace.byProject[pid] ||= {})[kind] ||= []).push(row); break;
       case "card": delete row.id; state.workspace.card = row; break;
       case "feedback": state.workspace.feedback.push(row); break;
-      default: break;
+      default: if (OPERATIONS[kind]) ((state.workspace.byProject[pid] ||= {})[kind] ||= []).push(row); break;
     }
   }
   return state;
@@ -76,7 +78,16 @@ const allowed = {
 for (const type of ["tasks/addTask","tasks/updateTask","tasks/updateTaskStatus","tasks/deleteTask","attendance/addStaff","attendance/updateStaff","attendance/markAttendance","materials/addMaterial","materials/recordMovement","materials/deleteMaterial","workspace/saveRecord","workspace/deleteRecord"]) allowed[type] = ["Admin","Project manager","Site supervisor"];
 export const isPersonal = (action) => ["workspace/saveCard","workspace/addFeedback","workspace/deleteFeedback"].includes(action.type);
 export function applyAction(data, action, role) {
-  if (!isPersonal(action) && !allowed[action.type]?.includes(role)) throw Object.assign(new Error("You do not have permission to perform this action."), {status:403});
+  const group = action.payload?.group;
+  if (OPERATIONS[group] && action.type === "workspace/saveRecord") {
+    const {projectId, record} = action.payload;
+    const groups = data.workspace.byProject[projectId] || {};
+    const old = (groups[group] || []).find(x=>x.id===record.id);
+    const error = validateEntry(group, record, groups, old, role);
+    if (error) throw Object.assign(new Error(error), {status:400});
+  } else if (OPERATIONS[group] && action.type === "workspace/deleteRecord") {
+    throw Object.assign(new Error("Cancel drafts instead; operational records retain their history."), {status:403});
+  } else if (!isPersonal(action) && !allowed[action.type]?.includes(role)) throw Object.assign(new Error("You do not have permission to perform this action."), {status:403});
   const next = reduce(data, action);
   if (next === data) throw Object.assign(new Error("Nothing changed. Check the record and retry."), {status:400});
   return next;

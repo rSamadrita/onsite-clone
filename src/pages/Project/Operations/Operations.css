@@ -1,0 +1,7 @@
+.ops-page{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ops-tabs{margin-bottom:18px;flex-wrap:wrap}
+.ops-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.ops-details dt{font-size:12px;font-weight:600;color:var(--text-muted,#62777a)}
+.ops-details dd{margin:3px 0;overflow-wrap:anywhere}
+.ops-warning{color:#a32034;font-weight:700}
+.ops-page caption{text-align:left;font-weight:600;padding:16px 0 8px}

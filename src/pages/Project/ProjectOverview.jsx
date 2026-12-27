@@ -9,6 +9,8 @@ import Overview from "./Overview/Overview";
 import MOMDashboard from "./MOM/MOMDashboard";
 import DesignDashboard from "./Design/DesignDashboard";
 import DocumentsDashboard from "./Documents/DocumentsDashboard";
+import Operations from "./Operations/Operations";
+import { useFirebase } from "../../utils/api";
 import Settings from "./Settings/Settings";
 
 const TABS = [
@@ -21,6 +23,7 @@ const TABS = [
   "MOM",
   "Design",
   "Documents",
+  ...(useFirebase ? ["Operations"] : []),
   "Settings",
 ];
 export default function ProjectOverview() {
@@ -41,7 +44,9 @@ export default function ProjectOverview() {
       </div>
     );
   const permitted =
-    active === "Settings"
+    active === "Operations"
+      ? ["Admin","Project manager","Finance","Site supervisor","Viewer"]
+      : active === "Settings"
       ? ["Admin", "Project manager"]
       : active === "Transaction"
         ? ["Admin", "Finance"]
@@ -59,6 +64,7 @@ export default function ProjectOverview() {
     MOM: <MOMDashboard projectId={id} />,
     Design: <DesignDashboard projectId={id} />,
     Documents: <DocumentsDashboard projectId={id} />,
+    Operations: <Operations projectId={id} />,
     Settings: <Settings project={project} />,
   };
   return (

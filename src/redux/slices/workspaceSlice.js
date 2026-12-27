@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { newId } from "../../utils/domain.mjs";
+import { GROUPS } from "../../utils/operations.mjs";
 import { deleteProject } from "./projectSlice";
 
 const initialState = { byProject: {}, team: [], feedback: [], card: null };
@@ -8,7 +9,7 @@ const workspaceSlice = createSlice({
   initialState,
   reducers: {
     saveRecord(state, { payload: { projectId, group, record } }) {
-      if (!["site", "mom", "design", "documents"].includes(group)) return;
+      if (!["site", "mom", "design", "documents", ...GROUPS].includes(group)) return;
       const project = (state.byProject[projectId] ||= {});
       const list = (project[group] ||= []);
       const index = list.findIndex((item) => item.id === record.id);

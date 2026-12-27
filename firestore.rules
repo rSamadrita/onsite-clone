@@ -78,11 +78,22 @@ service cloud.firestore {
       return d.inviteId != '' && exists(teamPath(wid)) && i.email == request.auth.token.email.lower()
         && i.role == d.role && i.expiresAt > request.time && !existsAfter(invitePath(wid,d.inviteId));
     }
+    // Operations records: exact per-register schema, stable project-scoped links and approval lifecycle.
+    function canWriteOperation(r,kind) {
+      return r == 'Admin'
+        || (kind in ['boq','rate','variation','quote','order','workorder','lead'] && r == 'Project manager')
+        || (kind in ['progress','request','receipt','equipment','inspection'] && r in ['Project manager','Site supervisor'])
+        || (kind in ['contractorbill','clientbill','supplierbill','payroll'] && r == 'Finance');
+    }
+    function canApproveOperation(r,kind) {
+      return r == 'Admin' || (kind in ['contractorbill','clientbill','supplierbill','payroll'] ? r == 'Finance' : r == 'Project manager');
+    }
+    function isOperation(kind) { return kind in ['boq','rate','progress','variation','request','quote','order','receipt','workorder','contractorbill','clientbill','supplierbill','payroll','equipment','inspection','lead']; }
     function canWrite(wid,kind) {
       let r=role(wid);
       return member(wid) && (
         r == 'Admin'
-        || (kind == 'project' && r == 'Project manager')
+                || (kind == 'project' && r == 'Project manager')
         || (kind == 'party' && r in ['Project manager','Finance'])
         || (kind == 'transaction' && r == 'Finance')
         || (kind in ['task','staff','attendance','material','movement','site','mom','design','documents'] && r in ['Project manager','Site supervisor'])
@@ -114,6 +125,7 @@ service cloud.firestore {
         || (d.kind == 'feedback' && validFeedback(d.data))
       );
     }
+    function validOperation(d,id) { return validEnvelope(d,id) && (d.kind == 'boq' ? validOpboq(d.data) : d.kind == 'rate' ? validOprate(d.data) : d.kind == 'progress' ? validOpprogress(d.data) : d.kind == 'variation' ? validOpvariation(d.data) : d.kind == 'request' ? validOprequest(d.data) : d.kind == 'quote' ? validOpquote(d.data) : d.kind == 'order' ? validOporder(d.data) : d.kind == 'receipt' ? validOpreceipt(d.data) : d.kind == 'workorder' ? validOpworkorder(d.data) : d.kind == 'contractorbill' ? validOpcontractorbill(d.data) : d.kind == 'clientbill' ? validOpclientbill(d.data) : d.kind == 'supplierbill' ? validOpsupplierbill(d.data) : d.kind == 'payroll' ? validOppayroll(d.data) : d.kind == 'equipment' ? validOpequipment(d.data) : d.kind == 'inspection' ? validOpinspection(d.data) : d.kind == 'lead' ? validOplead(d.data) : false); }
     function validProject(d) { return d.keys().hasAll(['id', 'name', 'address', 'startDate', 'endDate', 'value', 'status', 'latitude', 'longitude', 'createdAt'])
       && d.keys().hasOnly(['id', 'name', 'address', 'startDate', 'endDate', 'value', 'status', 'latitude', 'longitude', 'createdAt'])
       && identifier(d.id)
@@ -246,6 +258,234 @@ service cloud.firestore {
       && str(d.text,1,4000)
       && iso(d.date); }
 
+    function validOpboq(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','unit','quantity','rate','cost','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','unit','quantity','rate','cost','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && str(d.unit,1,200)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && num(d.cost)
+        && str(d.notes,0,4000);
+    }
+    function validOprate(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','category','unit','rate','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','category','unit','rate','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && d.category in ['Material','Labour','Equipment','Work']
+        && str(d.unit,1,200)
+        && num(d.rate)
+        && str(d.notes,0,4000);
+    }
+    function validOpprogress(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','quantity','location','url','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','quantity','location','url','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.boqId)
+        && num(d.quantity) && d.quantity > 0
+        && str(d.location,1,200)
+        && url(d.url)
+        && str(d.notes,0,4000);
+    }
+    function validOpvariation(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','direction','quantity','rate','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','direction','quantity','rate','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.boqId)
+        && d.direction in ['Addition','Reduction']
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && str(d.notes,0,4000);
+    }
+    function validOprequest(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','material','unit','quantity','needed','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','material','unit','quantity','needed','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && str(d.material,1,200)
+        && str(d.unit,1,200)
+        && num(d.quantity) && d.quantity > 0
+        && date(d.needed)
+        && str(d.notes,0,4000);
+    }
+    function validOpquote(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','requestId','supplier','quantity','rate','validUntil','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','requestId','supplier','quantity','rate','validUntil','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.requestId)
+        && str(d.supplier,1,200)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && date(d.validUntil)
+        && str(d.notes,0,4000);
+    }
+    function validOporder(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','quoteId','quantity','rate','needed','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','quoteId','quantity','rate','needed','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.quoteId)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && date(d.needed)
+        && str(d.notes,0,4000);
+    }
+    function validOpreceipt(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','orderId','quantity','rejected','deliveryRef','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','orderId','quantity','rejected','deliveryRef','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.orderId)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rejected)
+        && str(d.deliveryRef,1,200)
+        && str(d.notes,0,4000);
+    }
+    function validOpworkorder(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','contractor','quantity','rate','due','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','contractor','quantity','rate','due','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.boqId)
+        && str(d.contractor,1,200)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && date(d.due)
+        && str(d.notes,0,4000);
+    }
+    function validOpcontractorbill(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','workorderId','quantity','rate','retention','paid','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','workorderId','quantity','rate','retention','paid','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.workorderId)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && num(d.retention) && d.retention <= 100
+        && d.paid in ['Unpaid','Part paid','Paid']
+        && str(d.notes,0,4000);
+    }
+    function validOpclientbill(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','quantity','rate','tax','paid','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','quantity','rate','tax','paid','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.boqId)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && num(d.tax) && d.tax <= 100
+        && d.paid in ['Unpaid','Part paid','Paid']
+        && str(d.notes,0,4000);
+    }
+    function validOpsupplierbill(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','receiptId','quantity','rate','tax','paid','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','receiptId','quantity','rate','tax','paid','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && identifier(d.receiptId)
+        && num(d.quantity) && d.quantity > 0
+        && num(d.rate)
+        && num(d.tax) && d.tax <= 100
+        && d.paid in ['Unpaid','Part paid','Paid']
+        && str(d.notes,0,4000);
+    }
+    function validOppayroll(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','worker','periodStart','periodEnd','days','rate','overtime','deductions','paid','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','worker','periodStart','periodEnd','days','rate','overtime','deductions','paid','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && str(d.worker,1,200)
+        && date(d.periodStart)
+        && date(d.periodEnd)
+        && num(d.days) && d.days <= 366
+        && num(d.rate)
+        && num(d.overtime)
+        && num(d.deductions)
+        && d.paid in ['Unpaid','Part paid','Paid']
+        && str(d.notes,0,4000)
+        && d.periodStart <= d.periodEnd && d.deductions <= d.days * d.rate + d.overtime;
+    }
+    function validOpequipment(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','asset','hours','fuel','rate','other','condition','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','asset','hours','fuel','rate','other','condition','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && str(d.asset,1,200)
+        && num(d.hours)
+        && num(d.fuel)
+        && num(d.rate)
+        && num(d.other)
+        && d.condition in ['Available','In use','Maintenance','Out of service']
+        && str(d.notes,0,4000);
+    }
+    function validOpinspection(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','area','category','check','result','assignee','due','url','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','area','category','check','result','assignee','due','url','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && str(d.area,1,200)
+        && d.category in ['Civil','Electrical','Plumbing','Safety','Finishing','Other']
+        && str(d.check,1,200)
+        && d.result in ['Pass','Fail','Needs follow-up']
+        && str(d.assignee,1,200)
+        && date(d.due)
+        && url(d.url)
+        && str(d.notes,0,4000);
+    }
+    function validOplead(d) {
+      return d.keys().hasAll(['id','createdAt','status','title','date','customer','value','stage','followUp','notes'])
+        && d.keys().hasOnly(['id','createdAt','status','title','date','customer','value','stage','followUp','notes'])
+        && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
+        && str(d.title,1,200)
+        && date(d.date)
+        && str(d.customer,1,200)
+        && num(d.value)
+        && d.stage in ['New','Qualified','Quoted','Negotiating','Won','Lost']
+        && date(d.followUp)
+        && str(d.notes,0,4000);
+    }
+    function approvedReference(wid,pid,kind,id) {
+      let path = /databases/$(database)/documents/teams/$(wid)/records/$(kind + '_' + pid + '_' + id);
+      return existsAfter(path) && getAfter(path).data.data.status == 'Approved';
+    }
+    function operationLinks(wid,d) {
+      return d.kind in ['progress','variation','workorder','clientbill'] ? approvedReference(wid,d.projectId,'boq',d.data.boqId)
+        : d.kind == 'quote' ? approvedReference(wid,d.projectId,'request',d.data.requestId)
+        : d.kind == 'order' ? approvedReference(wid,d.projectId,'quote',d.data.quoteId)
+        : d.kind == 'receipt' ? approvedReference(wid,d.projectId,'order',d.data.orderId)
+        : d.kind == 'contractorbill' ? approvedReference(wid,d.projectId,'workorder',d.data.workorderId)
+        : d.kind == 'supplierbill' ? approvedReference(wid,d.projectId,'receipt',d.data.receiptId) : true;
+    }
+    function operationTransition(wid) {
+      let old = resource.data.data.status;
+      let next = request.resource.data.data.status;
+      return (old == 'Approved' && next == 'Approved' && resource.data.kind in ['contractorbill','clientbill','supplierbill','payroll']
+          && role(wid) in ['Admin','Finance'] && request.resource.data.data.diff(resource.data.data).affectedKeys().hasOnly(['paid'])
+          && ((resource.data.data.paid == 'Unpaid' && request.resource.data.data.paid in ['Part paid','Paid']) || (resource.data.data.paid == 'Part paid' && request.resource.data.data.paid == 'Paid')))
+        || (old in ['Draft','Rejected'] && (next == old || next in ['Submitted','Cancelled']))
+        || (old == 'Submitted' && next in ['Approved','Rejected'] && canApproveOperation(role(wid),resource.data.kind)
+          && request.resource.data.data.diff(resource.data.data).affectedKeys().hasOnly(['status']));
+    }
     function scoped(wid,d) {
       return identifier(d.projectId) && (
         (d.kind == 'project' && d.data.id == d.projectId)
@@ -292,11 +532,15 @@ service cloud.firestore {
       }
       match /records/{id} {
         allow read: if member(wid);
-        allow create: if canWrite(wid,request.resource.data.kind) && bumped(wid)
+        allow create: if !isOperation(request.resource.data.kind) && canWrite(wid,request.resource.data.kind) && bumped(wid)
           && validRecord(request.resource.data,id) && scoped(wid,request.resource.data);
-        allow update: if canWrite(wid,resource.data.kind) && bumped(wid)
+        allow create: if isOperation(request.resource.data.kind) && member(wid) && canWriteOperation(role(wid),request.resource.data.kind) && bumped(wid)
+          && validOperation(request.resource.data,id) && scoped(wid,request.resource.data) && request.resource.data.data.status == 'Draft' && operationLinks(wid,request.resource.data);
+        allow update: if !isOperation(resource.data.kind) && canWrite(wid,resource.data.kind) && bumped(wid)
           && validRecord(request.resource.data,id) && scoped(wid,request.resource.data) && immutableRecord();
-        allow delete: if canWrite(wid,resource.data.kind) && bumped(wid) && (resource.data.kind != 'project' || admin(wid));
+        allow update: if isOperation(resource.data.kind) && member(wid) && canWriteOperation(role(wid),resource.data.kind) && bumped(wid)
+          && validOperation(request.resource.data,id) && scoped(wid,request.resource.data) && immutableRecord() && operationTransition(wid) && operationLinks(wid,request.resource.data);
+        allow delete: if canWrite(wid,resource.data.kind) && bumped(wid) && (resource.data.kind != 'project' || admin(wid)) && (!isOperation(resource.data.kind) || (admin(wid) && !existsAfter(/databases/$(database)/documents/teams/$(wid)/records/$( 'project_' + resource.data.projectId + '_' + resource.data.projectId))));
       }
     }
     // Collection group query is constrained by uid == auth.uid; another team's

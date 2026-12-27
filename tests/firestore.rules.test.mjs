@@ -128,3 +128,42 @@ test('verified owner revokes all earlier sessions; other user cannot revoke',asy
   await assertSucceeds(setDoc(security,{revokedAt:serverTimestamp()}));
   await assertFails(getDoc(rec(alice)));
 });
+test('operations: strict project links, supervisor submission, manager approval and immutable decisions',async()=>{
+  const alice=await setupTeam();
+  const supervisor=await inviteAndJoin(alice,'sup','Site supervisor');
+  const manager=await inviteAndJoin(alice,'mgr','Project manager');
+  const viewer=await inviteAndJoin(alice,'viewer','Viewer');
+  const boq={kind:'boq',projectId:'p1',data:{id:'b',title:'Concrete',date:'2026-12-27',notes:'',unit:'m3',quantity:100,rate:500,cost:350,status:'Draft',createdAt:'2026-12-27T00:00:00.000Z'}};
+  const bRef=rec(alice,'boq_p1_b');
+  await writeRecord(viewer,1,rec(viewer,'boq_p1_b'),boq,false);
+  await writeRecord(alice,1,bRef,{...boq,data:{...boq.data,status:'Approved'}},false);
+  await writeRecord(alice,1,bRef,boq,true);
+  await writeRecord(alice,2,bRef,{...boq,data:{...boq.data,quantity:-1}},false);
+  await writeRecord(alice,2,bRef,{...boq,data:{...boq.data,status:'Submitted'}},true);
+  await writeRecord(manager,3,rec(manager,'boq_p1_b'),{...boq,data:{...boq.data,status:'Approved'}},true);
+  const progress={kind:'progress',projectId:'p1',data:{id:'d',title:'Day 1',date:'2026-12-27',notes:'',boqId:'b',quantity:5,location:'A',url:'',status:'Draft',createdAt:'2026-12-27T00:00:00.000Z'}};
+  const pRef=rec(supervisor,'progress_p1_d');
+  await writeRecord(supervisor,4,pRef,{...progress,data:{...progress.data,boqId:'wrong'}},false);
+  await writeRecord(supervisor,4,pRef,progress,true);
+  await writeRecord(supervisor,5,pRef,{...progress,data:{...progress.data,status:'Submitted'}},true);
+  await writeRecord(supervisor,6,pRef,{...progress,data:{...progress.data,status:'Approved'}},false);
+  await writeRecord(manager,6,rec(manager,'progress_p1_d'),{...progress,data:{...progress.data,quantity:50,status:'Approved'}},false);
+  await writeRecord(manager,6,rec(manager,'progress_p1_d'),{...progress,data:{...progress.data,status:'Approved'}},true);
+  await writeRecord(alice,7,bRef,null,false);
+});
+test('all 16 operations registers can be created, submitted and approved in dependency order', async()=>{
+  const {OPERATIONS}=await import('../src/utils/operations.mjs');
+  const alice=await setupTeam(); let version=1;
+  for(const [kind,c] of Object.entries(OPERATIONS)){
+    const data={id:kind,title:kind,createdAt:'2026-12-27T00:00:00.000Z',status:'Draft'};
+    for(const f of c.fields){
+      data[f.name]=f.type==='number'?1:f.type==='link'?f.group:f.type==='select'?f.options[0]:f.type==='date'?'2026-12-27':f.type==='url'?'':'Example';
+    }
+    // Gross wage is 2 here, deductions 1.
+    const record={kind,projectId:'p1',data};
+    const target=rec(alice,kind+'_p1_'+kind);
+    await writeRecord(alice,version++,target,record,true);
+    await writeRecord(alice,version++,target,{...record,data:{...data,status:'Submitted'}},true);
+    await writeRecord(alice,version++,target,{...record,data:{...data,status:'Approved'}},true);
+  }
+});
