@@ -29,6 +29,10 @@ const Layout = ({ children }) => {
         <Header />
 
         <main className="page">
+          <p className="ws-notice" role="note">
+            GitHub Pages demo · Data stays in this browser. Accounts and project
+            records are not synced across devices. Use fictional data only.
+          </p>
           {storageError && (
             <p className="ws-error" role="alert">
               Browser storage could not save changes. Export any important

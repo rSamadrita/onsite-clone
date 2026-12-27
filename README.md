@@ -1,4 +1,6 @@
-# Site Workspace
+# Site Workspace — GitHub Pages demo
+
+This branch is the browser-only preview maintained separately from the Express/MongoDB application on `main`. It does not provide server authentication or cross-device synchronization. Published at https://rsamadrita.github.io/onsite-clone/. No external paid service is required.
 
 An independent, frontend-only construction project management prototype. Built with React, Redux Toolkit, React Router and CSS (Create React App). This update keeps the existing GitHub Pages deployment path and project data model while completing reachable workflows.
 

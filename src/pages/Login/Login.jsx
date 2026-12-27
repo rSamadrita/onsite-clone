@@ -31,14 +31,21 @@ export default function Login() {
   return (
     <AuthLayout>
       <div>
-        <h2>Welcome back</h2>
-        <p className="ws-muted">Sign in to your local workspace.</p>
+        <h2>Open your demo workspace</h2>
+        <p className="ws-muted">Use the demo button to explore immediately, or sign in to a local test account.</p>
       </div>
       {error && (
         <p className="ws-error" role="alert">
           {error}
         </p>
       )}
+      <button
+        className="ws-button"
+        disabled={loading}
+        onClick={() => login("admin@onsite.com", "admin123")}
+      >
+        Open demo workspace
+      </button>
       <form
         className="ws-form"
         onSubmit={(event) => {
@@ -82,17 +89,10 @@ export default function Login() {
           />
           Remember this device
         </label>
-        <button className="ws-button" disabled={loading} type="submit">
+        <button className="ws-button ws-button--secondary" disabled={loading} type="submit">
           {loading ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      <button
-        className="ws-button ws-button--secondary"
-        disabled={loading}
-        onClick={() => login("admin@onsite.com", "admin123")}
-      >
-        Open demo workspace
-      </button>
       <p className="ws-muted">
         New here? <Link to="/signup">Create a local account</Link>.
       </p>

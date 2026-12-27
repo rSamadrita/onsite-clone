@@ -16,9 +16,9 @@ export default function AuthLayout({ children }) {
           workspace.
         </p>
         <p>
-          <strong>Local demo:</strong> information stays in this browser. Do not
-          enter real passwords, employee identifiers or confidential business
-          records.
+          <strong>GitHub Pages demo:</strong> no backend is connected. Accounts and
+          project information stay in this browser and do not sync across devices.
+          Use fictional data and test passwords only.
         </p>
       </aside>
       <div className="ws-auth__content">
