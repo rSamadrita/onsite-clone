@@ -1,4 +1,5 @@
 import { useSelector } from "react-redux";
+import { MdAccountBalanceWallet, MdReceiptLong, MdCurrencyRupee, MdGroups, MdInventory2, MdTaskAlt } from "react-icons/md";
 import {
   money,
   taskProgress,
@@ -26,7 +27,7 @@ export default function Overview({ project }) {
   const totals = transactionTotals(transactions);
   return (
     <>
-      <section className="ws-panel">
+      <section className="ws-panel cv-site-overview">
         <div className="ws-heading">
           <div>
             <h2>Site overview</h2>
@@ -37,27 +38,27 @@ export default function Overview({ project }) {
           </div>
           <span className="ws-chip" data-status={projectStatus(project)}>{projectStatus(project)}</span>
         </div>
-        <div className="ws-grid">
+        <div className="ws-grid cv-site-metrics">
           {[
-            [money(project.value), "Project budget"],
-            [money(totals.expenses), "Recorded expenses"],
-            [money(totals.balance), "Cash balance"],
+            [money(project.value), "Project budget", MdAccountBalanceWallet],
+            [money(totals.expenses), "Recorded expenses", MdReceiptLong],
+            [money(totals.balance), "Cash balance", MdCurrencyRupee],
             [
               Object.values(attendance.records[dateKey()] || {}).filter(
                 (status) => status === "present",
               ).length,
-              "Present today",
+              "Present today", MdGroups,
             ],
-            [materials.length, "Material types"],
-            [`${taskProgress(tasks)}%`, "Task completion"],
-          ].map(([value, label]) => (
-            <div className="ws-stat" key={label}>
-              <span>{label}</span>
-              <strong>{value}</strong>
+            [materials.length, "Material types", MdInventory2],
+            [`${taskProgress(tasks)}%`, "Task completion", MdTaskAlt],
+          ].map(([value, label, Icon]) => (
+            <div className="ws-stat cv-site-metric" key={label}>
+              <span className="tone-icon"><Icon aria-hidden="true"/></span>
+              <div className="cv-site-metric__value"><span>{label}</span><strong>{value}</strong></div>
             </div>
           ))}
         </div>
-        <p className="ws-muted">
+        <p className="ws-muted cv-site-headroom">
           Budget headroom:{" "}
           {money((Number(project.value) || 0) - totals.expenses)}. Task progress
           is measured by completed tasks, not elapsed dates.
