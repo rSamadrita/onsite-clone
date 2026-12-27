@@ -8,7 +8,7 @@
   top: 0;
   width: 260px;
   height: 100vh;
-  background: linear-gradient(135deg, #0e2368 0%, #c9d3e7 55%, #6fb8f8 100%);
+  background: var(--primary);
   display: flex;
   flex-direction: column;
   color: white;
@@ -37,7 +37,7 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: white;
+  background: var(--cream);
   padding: 4px;
 }
 
@@ -114,13 +114,13 @@
 }
 
 .sidebar-nav a.active {
-  background: white;
-  color: #0e2368;
+  background: var(--cream);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
 .sidebar-nav a.active svg {
-  color: #0e2368;
+  color: var(--primary-dark);
 }
 
 /* ===========================
@@ -157,20 +157,20 @@
 
 .help-icon svg {
   font-size: 20px;
-  color: #0e2368;
+  color: var(--primary-dark);
 }
 
 .help-content h4 {
   margin: 0 0 2px;
   font-size: 13px;
   font-weight: 600;
-  color: #0e2368;
+  color: var(--primary-dark);
 }
 
 .help-content p {
   margin: 0;
   font-size: 11px;
-  color: #0e2368;
+  color: var(--primary-dark);
   line-height: 1.4;
 }
 
@@ -180,7 +180,7 @@
   background: rgba(255, 255, 255, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 8px;
-  color: #0e2368;
+  color: var(--primary-dark);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -216,7 +216,7 @@
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  background: white;
+  background: var(--cream);
 }
 
 .profile-avatar img {
@@ -234,19 +234,19 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #0e2368;
+  color: var(--primary-dark);
   line-height: 1.2;
 }
 
 .profile-info p {
   margin: 2px 0 0;
   font-size: 11px;
-  color: #0e2368;
+  color: var(--primary-dark);
 }
 
 .profile-arrow {
   font-size: 18px;
-  color: #0e2368;
+  color: var(--primary-dark);
   flex-shrink: 0;
 }
 
@@ -309,12 +309,12 @@
 
   .help-content h4 {
     font-size: 12px;
-    color: #0e2368;
+    color: var(--primary-dark);
   }
 
   .help-content p {
     font-size: 10px;
-    color: #0e2368;
+    color: var(--primary-dark);
   }
 
   .profile-info h4 {
@@ -359,10 +359,10 @@
   width: 100%;
   min-width: 0;
   padding: 8px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--workspace-control);
   border-radius: 6px;
-  color: #18212c;
-  background: white;
+  color: var(--workspace-ink);
+  background: var(--cream);
 }
 .sidebar-profile .profile-info {
   min-width: 0;

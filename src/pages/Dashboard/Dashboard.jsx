@@ -13,6 +13,7 @@ import {
 } from "../../utils/domain.mjs";
 import CreateProjectModal from "../../components/CreateProjectModal/CreateProjectModal";
 import DeleteProjectModal from "../../components/DeleteProjectModal/DeleteProjectModal";
+import ProjectStatusDonut, { PROJECT_STATUSES } from "../../components/ProjectStatusDonut/ProjectStatusDonut";
 
 export default function Dashboard() {
   const dispatch = useDispatch();
@@ -61,7 +62,7 @@ export default function Dashboard() {
       project.spend,
     ]),
   );
-  const statuses = ["Active", "Upcoming", "Overdue", "On hold", "Completed"];
+  const statuses = PROJECT_STATUSES;
   const upcoming = projects
     .flatMap((project) =>
       (tasks[project.id] || [])
@@ -86,7 +87,6 @@ export default function Dashboard() {
       </header>
       <div className="ws-grid">
         {[
-          [projects.length, "Total projects"],
           [money(budget), "Allocated budget"],
           [money(totals.expenses), "Recorded expenses"],
           [workers, "Workers present today"],
@@ -97,39 +97,23 @@ export default function Dashboard() {
           </div>
         ))}
       </div>
-      <div className="ws-split">
-        <section className="ws-panel ws-status-panel">
-          <h2>Project status</h2>
-          {statuses.map((label) => {
-            const count = projects.filter(
-              (project) => projectStatus(project, today) === label,
-            ).length;
-            return (
-              <div className="ws-chart-row" key={label}>
-                <span>{label}</span>
-                <div className="ws-chart-track">
-                  <div
-                    className="ws-chart-bar"
-                    style={{
-                      "--bar-width": `${projects.length ? (count / projects.length) * 100 : 0}%`,
-                    }}
-                  />
-                </div>
-                <strong>{count}</strong>
-              </div>
-            );
-          })}
-        </section>
+      <div className="ws-split ws-dashboard-charts">
+        <ProjectStatusDonut
+          projects={projects}
+          today={today}
+          selectedStatus={status}
+          onFilter={setStatus}
+        />
         <section className="ws-panel ws-financial-chart">
           <h2>Budget vs recorded expenses</h2>
-          <p className="ws-muted">Teal: budget · Amber: expense entries</p>
+          <p className="ws-muted">Crimson: budget · Gold: expense entries</p>
           {summaries.length ? (
             summaries.map((project) => (
               <div key={project.id} className="ws-record">
                 <strong>{project.name}</strong>
                 {[
                   [project.value, "Budget", ""],
-                  [project.spend, "Expenses", " ws-chart-bar--orange"],
+                  [project.spend, "Expenses", " ws-chart-bar--expense"],
                 ].map(([value, label, modifier]) => (
                   <div key={label} className="ws-chart-row">
                     <span>{label}</span>

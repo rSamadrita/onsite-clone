@@ -4,13 +4,13 @@
 
 .header {
   height: 70px;
-  background: linear-gradient(90deg, #6fb8f8 0%, #c9d3e7 45%, #0e2368 100%);
+  background: var(--paper);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 25px;
-  border-bottom: 1px solid #e5d6d0;
-  box-shadow: 0 2px 8px rgba(81, 4, 0, 0.08);
+  border-bottom: 1px solid var(--workspace-line);
+  box-shadow: 0 2px 8px rgb(76 25 22 / 8%);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -27,12 +27,12 @@
 .menu {
   font-size: 28px;
   cursor: pointer;
-  color: rgb(1, 18, 117);
+  color: var(--primary);
   flex-shrink: 0;
 }
 
 .header-title {
-  color: rgb(1, 18, 117);
+  color: var(--primary);
   font-size: 24px;
   font-weight: 700;
   white-space: nowrap;
@@ -42,7 +42,7 @@
 
 .project {
   padding: 10px 18px;
-  background: #510400;
+  background: var(--primary);
   color: white;
   border-radius: 10px;
   white-space: nowrap;
