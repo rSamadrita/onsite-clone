@@ -1,11 +1,11 @@
 {
   "files": {
-    "main.css": "/onsite-clone/static/css/main.e61c21b5.css",
-    "main.js": "/onsite-clone/static/js/main.a26542d1.js",
+    "main.css": "/onsite-clone/static/css/main.996ac93d.css",
+    "main.js": "/onsite-clone/static/js/main.4b045cd8.js",
     "index.html": "/onsite-clone/index.html"
   },
   "entrypoints": [
-    "static/css/main.e61c21b5.css",
-    "static/js/main.a26542d1.js"
+    "static/css/main.996ac93d.css",
+    "static/js/main.4b045cd8.js"
   ]
 }
