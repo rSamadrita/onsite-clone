@@ -1,40 +1,21 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AuthLayout from "../../components/Layout/AuthLayout";
-import { registerLocalAccount, rememberSession } from "../../utils/auth";
-import { loginSuccess } from "../../redux/slices/authSlice";
-
+import { api } from "../../utils/api";
 export default function SignUp() {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    company: "",
-    password: "",
-    confirm: "",
-  });
-  const [show, setShow] = useState(false);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const change = (event) =>
-    setForm((old) => ({ ...old, [event.target.name]: event.target.value }));
+  const [form, setForm] = useState({ name: "", email: "", company: "" });
+  const [error, setError] = useState(""),
+    [loading, setLoading] = useState(false),
+    [sent, setSent] = useState(false);
   async function submit(event) {
     event.preventDefault();
-    if (form.password !== form.confirm) {
-      setError("Passwords do not match.");
-      return;
-    }
     setLoading(true);
     setError("");
     try {
-      const profile = await registerLocalAccount(form);
-      rememberSession(profile);
-      dispatch(loginSuccess(profile));
-      navigate("/", { replace: true });
-    } catch (err) {
-      setError(err.message || "Unable to create account.");
+      await api("/auth/register", { method: "POST", body: form });
+      setSent(true);
+    } catch (error) {
+      setError(error.message);
     } finally {
       setLoading(false);
     }
@@ -42,9 +23,10 @@ export default function SignUp() {
   return (
     <AuthLayout>
       <div>
-        <h2>Create a local account</h2>
+        <h2>Create an account</h2>
         <p className="ws-muted">
-          Use a test password, not a password from another account.
+          Verify your email, then choose a password to access your workspace on
+          any device.
         </p>
       </div>
       {error && (
@@ -52,75 +34,42 @@ export default function SignUp() {
           {error}
         </p>
       )}
-      <form className="ws-form" onSubmit={submit}>
-        <label>
-          Full name
-          <input
-            name="name"
-            required
-            minLength={2}
-            autoComplete="name"
-            value={form.name}
-            onChange={change}
-          />
-        </label>
-        <label>
-          Email
-          <input
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            value={form.email}
-            onChange={change}
-          />
-        </label>
-        <label>
-          Company
-          <input
-            name="company"
-            required
-            autoComplete="organization"
-            value={form.company}
-            onChange={change}
-          />
-        </label>
-        <label>
-          Test password
-          <input
-            name="password"
-            type={show ? "text" : "password"}
-            required
-            minLength={8}
-            autoComplete="new-password"
-            value={form.password}
-            onChange={change}
-          />
-        </label>
-        <label>
-          Confirm password
-          <input
-            name="confirm"
-            type={show ? "text" : "password"}
-            required
-            minLength={8}
-            autoComplete="new-password"
-            value={form.confirm}
-            onChange={change}
-          />
-        </label>
-        <label className="ws-check">
-          <input
-            type="checkbox"
-            checked={show}
-            onChange={(event) => setShow(event.target.checked)}
-          />
-          Show passwords
-        </label>
-        <button className="ws-button" disabled={loading} type="submit">
-          {loading ? "Creating…" : "Create account"}
-        </button>
-      </form>
+      {sent ? (
+        <p className="ws-notice" role="status">
+          Check your email for a verification link. If you already registered,
+          use resend verification or sign in.
+        </p>
+      ) : (
+        <form className="ws-form" onSubmit={submit}>
+          {[
+            ["name", "Full name", "text", "name"],
+            ["email", "Email", "email", "email"],
+            ["company", "Company", "text", "organization"],
+          ].map(([key, label, type, autocomplete]) => (
+            <label key={key}>
+              {label}
+              <input
+                required
+                minLength={2}
+                maxLength={key === "email" ? 254 : 120}
+                name={key}
+                type={type}
+                autoComplete={autocomplete}
+                value={form[key]}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, [key]: e.target.value }))
+                }
+              />
+            </label>
+          ))}
+          <button className="ws-button" disabled={loading}>
+            {loading ? "Sending…" : "Send verification email"}
+          </button>
+        </form>
+      )}
+      <p>
+        <Link to="/resend-verification">Resend verification</Link>
+      </p>
       <p className="ws-muted">
         Already registered? <Link to="/login">Sign in</Link>.
       </p>

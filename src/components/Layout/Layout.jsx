@@ -1,5 +1,5 @@
 import "./Layout.css";
-import { useEffect, useState } from "react";
+import { refreshSession } from "../../redux/store";
 
 import { useSelector, useDispatch } from "react-redux";
 import { closeSidebar } from "../../redux/slices/uiSlice";
@@ -8,13 +8,7 @@ import Header from "../Header/Header";
 
 const Layout = ({ children }) => {
   const dispatch = useDispatch();
-  const [storageError, setStorageError] = useState(false);
-  useEffect(() => {
-    const onError = () => setStorageError(true);
-    window.addEventListener("workspace-storage-error", onError);
-    return () => window.removeEventListener("workspace-storage-error", onError);
-  }, []);
-
+  const connection = useSelector((state) => state.connection);
   const sidebarOpen = useSelector((state) => state.ui.sidebarOpen);
 
   return (
@@ -29,13 +23,31 @@ const Layout = ({ children }) => {
         <Header />
 
         <main className="page">
-          {storageError && (
-            <p className="ws-error" role="alert">
-              Browser storage could not save changes. Export any important
-              records before leaving.
+          {connection.busy && (
+            <p role="status" className="ws-notice">
+              Saving to server…
             </p>
           )}
-          {children}
+          {connection.error && (
+            <div className="ws-error" role="alert">
+              {connection.error}{" "}
+              <button
+                className="ws-button ws-button--secondary"
+                onClick={async () => {
+                  dispatch({
+                    type: "connection/status",
+                    payload: { error: "" },
+                  });
+                  await refreshSession({ force: true });
+                }}
+              >
+                Refresh
+              </button>
+            </div>
+          )}
+          <fieldset className="ws-module-fields" disabled={connection.busy}>
+            {children}
+          </fieldset>
         </main>
       </div>
     </div>

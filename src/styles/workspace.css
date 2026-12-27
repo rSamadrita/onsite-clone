@@ -511,3 +511,13 @@ button:disabled {
     grid-column: 2;
   }
 }
+
+.ws-module-fields {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.ws-module-fields[disabled] :is(button, input, select, textarea) {
+  cursor: not-allowed;
+}

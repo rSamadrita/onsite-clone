@@ -16,9 +16,8 @@ export default function AuthLayout({ children }) {
           workspace.
         </p>
         <p>
-          <strong>Local demo:</strong> information stays in this browser. Do not
-          enter real passwords, employee identifiers or confidential business
-          records.
+          <strong>One account, every device.</strong> Sign in securely to access
+          your shared project workspace.
         </p>
       </aside>
       <div className="ws-auth__content">

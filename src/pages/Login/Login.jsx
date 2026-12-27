@@ -1,29 +1,34 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { authenticateLocal, rememberSession } from "../../utils/auth";
+import { api } from "../../utils/api";
 import { loginSuccess } from "../../redux/slices/authSlice";
+import { sessionChanged } from "../../redux/store";
 import AuthLayout from "../../components/Layout/AuthLayout";
 
 export default function Login() {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
-  const [show, setShow] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  async function login(loginEmail, loginPassword) {
+  const dispatch = useDispatch(),
+    navigate = useNavigate();
+  const [email, setEmail] = useState(""),
+    [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false),
+    [show, setShow] = useState(false);
+  const [loading, setLoading] = useState(false),
+    [error, setError] = useState("");
+  async function submit(event) {
+    event.preventDefault();
     setLoading(true);
     setError("");
     try {
-      const profile = await authenticateLocal(loginEmail, loginPassword);
-      rememberSession(profile, remember);
-      dispatch(loginSuccess(profile));
+      const result = await api("/auth/login", {
+        method: "POST",
+        body: { email, password, remember },
+      });
+      dispatch(loginSuccess(result));
+      sessionChanged();
       navigate("/", { replace: true });
-    } catch (err) {
-      setError(err.message || "Unable to sign in.");
+    } catch (error) {
+      setError(error.message);
     } finally {
       setLoading(false);
     }
@@ -32,28 +37,25 @@ export default function Login() {
     <AuthLayout>
       <div>
         <h2>Welcome back</h2>
-        <p className="ws-muted">Sign in to your local workspace.</p>
+        <p className="ws-muted">
+          Sign in to access your workspace from any device.
+        </p>
       </div>
       {error && (
         <p className="ws-error" role="alert">
           {error}
         </p>
       )}
-      <form
-        className="ws-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          login(email, password);
-        }}
-      >
+      <form className="ws-form" onSubmit={submit}>
         <label>
           Email address
           <input
             type="email"
             autoComplete="username"
             required
+            maxLength={254}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </label>
         <label>
@@ -62,15 +64,16 @@ export default function Login() {
             type={show ? "text" : "password"}
             autoComplete="current-password"
             required
+            maxLength={128}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
           />
         </label>
         <label className="ws-check">
           <input
             type="checkbox"
             checked={show}
-            onChange={(event) => setShow(event.target.checked)}
+            onChange={(e) => setShow(e.target.checked)}
           />
           Show password
         </label>
@@ -78,26 +81,20 @@ export default function Login() {
           <input
             type="checkbox"
             checked={remember}
-            onChange={(event) => setRemember(event.target.checked)}
+            onChange={(e) => setRemember(e.target.checked)}
           />
           Remember this device
         </label>
-        <button className="ws-button" disabled={loading} type="submit">
+        <button className="ws-button" disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      <button
-        className="ws-button ws-button--secondary"
-        disabled={loading}
-        onClick={() => login("admin@onsite.com", "admin123")}
-      >
-        Open demo workspace
-      </button>
-      <p className="ws-muted">
-        New here? <Link to="/signup">Create a local account</Link>.
+      <p>
+        <Link to="/forgot-password">Forgot password?</Link> ·{" "}
+        <Link to="/resend-verification">Resend verification</Link>
       </p>
       <p className="ws-muted">
-        Password recovery is not available for local accounts.
+        New here? <Link to="/signup">Create an account</Link>.
       </p>
     </AuthLayout>
   );

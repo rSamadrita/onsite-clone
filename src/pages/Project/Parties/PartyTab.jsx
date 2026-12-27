@@ -46,7 +46,7 @@ export default function PartyTab({ projectId }) {
   );
   const change = (event) =>
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     setError("");
     if (!form.name.trim() || !/^\+?[\d\s().-]{7,20}$/.test(form.phone.trim()))
@@ -59,11 +59,14 @@ export default function PartyTab({ projectId }) {
       address: form.address.trim(),
       projectId: form.id ? form.projectId : projectId,
     };
-    dispatch(
-      form.id
-        ? updateParty(data)
-        : addParty({ ...data, createdAt: new Date().toISOString() }),
-    );
+    if (
+      !(await dispatch(
+        form.id
+          ? updateParty(data)
+          : addParty({ ...data, createdAt: new Date().toISOString() }),
+      ))
+    )
+      return;
     setForm(blank);
   };
   return (
@@ -71,7 +74,7 @@ export default function PartyTab({ projectId }) {
       <h2>Parties and contacts</h2>
       <p className="ws-muted">
         Manage project contacts. Do not store government identifiers or
-        confidential personal data in this local prototype.
+        unnecessary confidential personal data.
       </p>
       <div className="ws-split">
         <div className="ws-panel">
@@ -220,8 +223,8 @@ export default function PartyTab({ projectId }) {
             </button>
             <button
               className="ws-button ws-button--danger"
-              onClick={() => {
-                dispatch(deleteParty(deleting.id));
+              onClick={async () => {
+                if (!(await dispatch(deleteParty(deleting.id)))) return;
                 if (form.id === deleting.id) setForm(blank);
                 setDeleting(null);
               }}

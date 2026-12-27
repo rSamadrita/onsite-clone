@@ -304,9 +304,9 @@ export default function RecordRegister({ projectId, group }) {
             config={config}
             existing={editing}
             onCancel={() => setEditing(null)}
-            onSave={(record) => {
-              dispatch(saveRecord({ projectId, group, record }));
-              setEditing(null);
+            onSave={async (record) => {
+              if (await dispatch(saveRecord({ projectId, group, record })))
+                setEditing(null);
             }}
           />
         </Dialog>
@@ -323,10 +323,13 @@ export default function RecordRegister({ projectId, group }) {
             </button>
             <button
               className="ws-button ws-button--danger"
-              onClick={() => {
-                dispatch(
-                  deleteRecord({ projectId, group, id: deleteTarget.id }),
-                );
+              onClick={async () => {
+                if (
+                  !(await dispatch(
+                    deleteRecord({ projectId, group, id: deleteTarget.id }),
+                  ))
+                )
+                  return;
                 setDeleteTarget(null);
               }}
             >

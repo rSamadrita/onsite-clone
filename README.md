@@ -1,51 +1,57 @@
 # Site Workspace
 
-An independent, frontend-only construction project management prototype. Built with React, Redux Toolkit, React Router and CSS (Create React App). This update keeps the existing GitHub Pages deployment path and project data model while completing reachable workflows.
+A React / Redux Toolkit construction management application with an Express and MongoDB backend. The server runs the application domain reducers after validating operations and checking workspace membership and role permissions. The earlier browser-only demo is not used for authentication or persistence.
 
-## Getting started
+## Run locally
 
-Use a supported Node.js version (Node 22 recommended).
+Use Node.js 22, a running MongoDB database (local or hosted), and an SMTP account able to send verification, invitation and reset emails. Copy .env.example to .env and set your own values; do not commit the file or paste credentials into chat.
 
 ```bash
 npm ci
+npm ci --prefix server
+npm --prefix server run build
+# Terminal 1 (from repository root)
+node --env-file=.env server/index.js
+# Terminal 2
 npm start
 ```
 
-Visit http://localhost:3000. Choose **Open demo workspace**, or create a local test account. The legacy demo login (`admin@onsite.com` / `admin123`) still works. Do not use a real password.
+Open http://localhost:3000. The development proxy preserves the original browser Origin for CSRF validation. For a production-like local run, use `npm run build:fullstack`, set `APP_ORIGIN=http://localhost:4000` and `NODE_ENV=development`, then start the server and open port 4000.
+
+Create an account with an email address and company. Follow the email verification link and choose a password of at least 12 characters. Sign in on another browser or device with the same email and password to access the same database-backed workspace. Existing local demo data and passwords are not imported or deleted; they are untrusted and remain in the original browser storage. Re-create an account in the real system.
+
+## Authentication and authorization
+
+- Email confirmation establishes ownership before a password can be set. Reset and invitation links are random, hashed at rest, single-use and time-limited. Registration, resend and reset email responses avoid disclosing whether an address is registered.
+- Server-side password hashing uses salted PBKDF2-SHA256 (600,000 iterations). Passwords and session tokens are never saved to browser storage. Session cookies are HttpOnly, SameSite=Lax, Secure and host-only in production. Origin and request header checks reject cross-origin mutation requests.
+- Sessions are stored in MongoDB. Normal sessions expire after 12 hours absolute or 30 minutes inactive; remembered sessions after 30 days absolute or 7 days inactive. Network activity that is not a user interaction does not extend idle timeout. Device list and revoke controls are available in Account Security. Password change/reset and sign-out-all invalidate all existing sessions.
+- Rate limits are database-backed by IP and normalized email. Production must be configured with correct trusted-proxy settings. Use HTTPS.
+- Every account owns its own workspace. Owners/admins can send email-bound, expiring team invitations. After registering or signing in, the invited user reopens the invitation and accepts. Members can switch workspaces, and admins can revoke memberships or edit roles. Owners cannot be removed or downgraded. Members may view all data within a workspace; write roles are specified on Roles and Access and enforced on the server (not just in React).
+- Projects, contacts, tasks, attendance, transactions, materials, site logs, meeting records, design/document links, personal business cards, and private feedback persist in MongoDB. Server-validated commands update the workspace with an atomic revision check, so two devices cannot silently overwrite concurrent edits. Client polls every 30 seconds while visible and refreshes on focus/reconnect; not real-time push. Conflicts load fresh data and require retry. Each user has separate personal card and feedback data.
+- User-supplied documents are metadata and links, not uploaded files. Workspace data uses a bounded embedded document (5 MB serialized limit) and is appropriate for small workspaces. For larger deployments plan collections per record, audit logs, backups, MFA/passkeys, email-provider deliverability, monitoring and an independent security review. This implementation does not guarantee perfect security.
+
+## Deployment
+
+The previous GitHub Pages URL (https://rsamadrita.github.io/onsite-clone/) serves an older static frontend. GitHub Pages cannot host the Express API or run the database. Do not publish the new build there directly: it needs the same origin as the API for reliable HttpOnly cookies on mobile and desktop browsers.
+
+Deploy the Dockerfile from the repository to a Node/container host (e.g. Railway) with a persistent, access-controlled MongoDB service. The Docker image serves the React build and API from one public HTTPS origin, including direct SPA routes. Configure runtime secrets in the host's environment settings, not build arguments or GitHub:
+
+- `NODE_ENV=production`
+- `APP_ORIGIN=https://<your-public-host>` (exact origin, no path)
+- `MONGODB_URI` and `MONGODB_DATABASE` (dedicated DB user with limited privileges; TLS/private network)
+- `SMTP_URL` and `MAIL_FROM` (verified sender; URL-encode special characters in SMTP credentials)
+- `TRUST_PROXY=1` only if one trusted reverse proxy terminates HTTPS; otherwise leave off or configure for your network.
+- The platform's `PORT` or default 4000. Health check: `/healthz`.
+
+Startup fails if required database/email configuration is missing or SMTP authentication fails. Before launch, verify email delivery, sign in with two separate browser profiles/devices, verify data sync, inspect cookie flags, create and revoke a team member, test password reset and revoke a device. The GitHub workflow verifies source; it does not automatically deploy infrastructure or overwrite the historical GitHub Pages site.
+
+## Tests
 
 ```bash
 CI=true npm test -- --watchAll=false --runInBand
-npm run build
+npm run test:server
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm run test:server
+npm run build:fullstack
 ```
 
-The production build is configured for `/onsite-clone/` on GitHub Pages. Deployment is separate from committing changes: to publish GitHub Pages after review, use the repository's existing `npm run deploy` workflow.
-
-## Features
-
-- Dashboard with calculations from recorded transactions, attendance, task progress, budget and project status; project search and filtering.
-- Project creation, editing and deletion; site overview, daily site logs, and explicit completion/hold status.
-- Party/contact management linked to transaction history.
-- Tasks with editable assignments, dates, status, search and filters.
-- Transactions with positive value validation, party linkage, date and type filters, cash and expense totals and CSV export. Invoice entries are non-cash records.
-- Attendance with per-day status and CSV export.
-- Material requests, receipts, purchases, consumption, subcontractor issues and transfers between projects, with stock validation and movement history.
-- Minutes of meeting and action items; design revision and document registers with HTTP(S) links (no file upload).
-- Reports with project/date filtering, CSV and printing; business card vCard export, team role planning, invitation drafts and local feedback records.
-
-## Data and limitations
-
-This is a **local frontend prototype, not a production ERP**. It does not contact an authentication or data server. Use only fictional data; never type real credentials, government identifiers, confidential files or sensitive company information.
-
-- Local test passwords are represented by salted PBKDF2-SHA256 hashes, not plaintext. Browser-stored account and session information is editable by a device user and is not a real access-control boundary.
-- Workspaces are stored by local profile ID. Old `onsite_app_state` and `onsite_projects` data is restored only for the demo profile, without deleting the legacy storage keys. Newly registered profiles begin empty. Browser storage is not backed up or synced.
-- The roles screen is a planning directory and permission matrix, not enforced authorization. Invitations open a draft or copy a public URL; they do not grant access. Feedback is stored locally, not submitted to a server.
-- Design and document files are represented by metadata and external links; no file contents are uploaded or hosted.
-- Expense-category totals and cash-out totals are different measures. Record each cash outflow once. Use the invoice category for non-cash invoices; this is not a full accounting ledger.
-- Project deletion removes project-specific data. Transferred stock already recorded at another project is not reversed.
-- Date ranges apply to dated transaction and attendance records, not current budget/task/inventory snapshots.
-- Existing unused legacy modules are retained for reference. New UI uses an independent Site Workspace identity.
-- A production version needs server-side authentication, authorization/RBAC, secure data storage, backups, validation, audit logs, real file management, multiuser concurrency and deployment security review. CRA's older build dependency tree also needs a separately tested migration plan.
-
-## Review workflow
-
-The CI workflow runs the unit tests and production build on main pushes and pull requests to main. It does not deploy the application automatically.
+The integration suite creates and drops a **random dedicated test database** using TEST_MONGODB_URI, so use a disposable test MongoDB server only. Without TEST_MONGODB_URI, the DB integration test is skipped; GitHub Actions supplies a dedicated MongoDB service. Email integration uses an in-test synthetic inbox; configure a verified sender for actual delivery.

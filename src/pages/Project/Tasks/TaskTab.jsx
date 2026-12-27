@@ -60,7 +60,7 @@ export default function TaskTab({ projectId }) {
     );
   const change = (event) =>
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     if (!form.title.trim()) return setError("Task title is required.");
     const data = {
@@ -69,9 +69,12 @@ export default function TaskTab({ projectId }) {
       member: form.member.trim(),
       projectId,
     };
-    dispatch(
-      form.id ? updateTask({ ...data, taskId: form.id }) : addTask(data),
-    );
+    if (
+      !(await dispatch(
+        form.id ? updateTask({ ...data, taskId: form.id }) : addTask(data),
+      ))
+    )
+      return;
     setForm(blank);
     setError("");
   };
@@ -282,8 +285,13 @@ export default function TaskTab({ projectId }) {
             </button>
             <button
               className="ws-button ws-button--danger"
-              onClick={() => {
-                dispatch(deleteTask({ projectId, taskId: deleting.id }));
+              onClick={async () => {
+                if (
+                  !(await dispatch(
+                    deleteTask({ projectId, taskId: deleting.id }),
+                  ))
+                )
+                  return;
                 if (form.id === deleting.id) setForm(blank);
                 setDeleting(null);
               }}

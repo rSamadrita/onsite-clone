@@ -9,9 +9,8 @@ export default function CreateProjectModal({ onClose }) {
     <Dialog title="Create project" onClose={onClose}>
       <ProjectForm
         onCancel={onClose}
-        onSave={(data) => {
-          dispatch(addProject(data));
-          onClose();
+        onSave={async (data) => {
+          if (await dispatch(addProject(data))) onClose();
         }}
       />
     </Dialog>

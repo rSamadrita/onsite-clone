@@ -21,6 +21,8 @@ export default function Dashboard() {
   const attendance = useSelector((state) => state.attendance.byProject);
   const tasks = useSelector((state) => state.tasks.byProject);
   const user = useSelector((state) => state.auth.user);
+  const canManage = ["Admin", "Project manager"].includes(user?.role);
+  const canDelete = user?.role === "Admin";
   const [showModal, setShowModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [search, setSearch] = useState("");
@@ -76,9 +78,11 @@ export default function Dashboard() {
           <h1>Hello, {user?.name || "there"}</h1>
           <p>{displayDate(today)} · Your project workspace</p>
         </div>
-        <button className="ws-button" onClick={() => setShowModal(true)}>
-          + Create project
-        </button>
+        {canManage && (
+          <button className="ws-button" onClick={() => setShowModal(true)}>
+            + Create project
+          </button>
+        )}
       </header>
       <div className="ws-grid">
         {[
@@ -205,12 +209,14 @@ export default function Dashboard() {
                   <Link className="ws-button" to={`/project/${project.id}`}>
                     Open project
                   </Link>
-                  <button
-                    className="ws-button ws-button--danger"
-                    onClick={() => setDeleteTarget(project)}
-                  >
-                    Delete
-                  </button>
+                  {canDelete && (
+                    <button
+                      className="ws-button ws-button--danger"
+                      onClick={() => setDeleteTarget(project)}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -249,9 +255,9 @@ export default function Dashboard() {
         <DeleteProjectModal
           projectName={deleteTarget.name}
           onCancel={() => setDeleteTarget(null)}
-          onDelete={() => {
-            dispatch(deleteProject(deleteTarget.id));
-            setDeleteTarget(null);
+          onDelete={async () => {
+            if (await dispatch(deleteProject(deleteTarget.id)))
+              setDeleteTarget(null);
           }}
         />
       )}

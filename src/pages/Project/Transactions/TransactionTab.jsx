@@ -46,7 +46,7 @@ export default function TransactionTab({ projectId }) {
   );
   const change = (event) =>
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     if (!positiveAmount(form.amount) || !form.date)
       return setError("Enter a positive amount and date.");
@@ -56,7 +56,12 @@ export default function TransactionTab({ projectId }) {
       note: form.note.trim(),
       projectId,
     };
-    dispatch(form.id ? updateTransaction(data) : addTransaction(data));
+    if (
+      !(await dispatch(
+        form.id ? updateTransaction(data) : addTransaction(data),
+      ))
+    )
+      return;
     setForm(blank());
     setError("");
   };
@@ -274,8 +279,13 @@ export default function TransactionTab({ projectId }) {
             </button>
             <button
               className="ws-button ws-button--danger"
-              onClick={() => {
-                dispatch(deleteTransaction({ projectId, id: deleteTarget.id }));
+              onClick={async () => {
+                if (
+                  !(await dispatch(
+                    deleteTransaction({ projectId, id: deleteTarget.id }),
+                  ))
+                )
+                  return;
                 if (form.id === deleteTarget.id) setForm(blank());
                 setDeleteTarget(null);
               }}

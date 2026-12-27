@@ -29,12 +29,12 @@ export default function BusinessCard() {
     setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
     setMessage("");
   };
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault();
     if (form.website && !safeHttpUrl(form.website))
       return setMessage("Use a valid HTTP or HTTPS website.");
-    dispatch(saveCard(form));
-    setMessage("Business card saved in this browser.");
+    if (!(await dispatch(saveCard(form)))) return;
+    setMessage("Business card saved to your account.");
   };
   function exportCard() {
     downloadFile(
