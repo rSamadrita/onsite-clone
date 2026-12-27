@@ -204,7 +204,7 @@ export async function refreshSession({ force = false, activity = false } = {}) {
       } else store.dispatch(loginSuccess(data));
     } catch (error) {
       if (stamp !== generation) return;
-      if (error.status === 401) store.dispatch(logout());
+      if (error.status === 401 || error.status === 403) store.dispatch(logout());
       else if (!current.auth.isAuthenticated)
         store.dispatch(status({ status: "unavailable", error: error.message }));
       else {
@@ -231,7 +231,7 @@ export async function switchWorkspace(id) {
     return true;
   } catch (error) {
     if (stamp === generation) {
-      if (error.status === 401) store.dispatch(logout());
+      if (error.status === 401 || error.status === 403) store.dispatch(logout());
       else showError(store.dispatch, error);
     }
     return false;

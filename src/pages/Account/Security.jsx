@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { api } from "../../utils/api";
+import { api, useFirebase } from "../../utils/api";
 import { logout } from "../../redux/slices/authSlice";
 import { sessionChanged, signOut } from "../../redux/store";
 export default function Security() {
@@ -22,7 +22,7 @@ export default function Security() {
     }
   }, []);
   useEffect(() => {
-    load();
+    if (!useFirebase) load();
   }, [load]);
   async function change(event) {
     event.preventDefault();
@@ -72,6 +72,7 @@ export default function Security() {
       )}
       <section className="ws-panel">
         <h2>Active devices</h2>
+        {useFirebase ? <p className="ws-muted">Sign out all sessions to revoke access to workspace data on other devices. Individual device management is not available on the free Firebase service.</p> : <>
         <p className="ws-muted">
           Each device has a separate session. Sign out any device you no longer
           use.
@@ -96,6 +97,7 @@ export default function Security() {
             </article>
           ))
         )}
+        </>}
         <button
           className="ws-button ws-button--danger"
           disabled={busy}

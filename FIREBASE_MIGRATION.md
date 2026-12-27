@@ -1,19 +1,17 @@
-# Firebase Spark migration (draft)
+# Firebase Spark deployment
 
-Target: existing Firebase project `onsite-7b00d`, Standard Firestore in `asia-south1`, GitHub Pages `/onsite-clone/`. No Cloud Functions, paid billing, Admin SDK credentials, or client-stored passwords are required.
+Firebase project `onsite-7b00d`, Standard Firestore in Mumbai (`asia-south1`). The React application defaults to Firebase and builds for GitHub Pages at `/onsite-clone/`. The former Express transport is retained only for explicit `REACT_APP_BACKEND=express` or legacy UI tests. Never deploy with `REACT_APP_FIREBASE_EMULATOR=true`.
 
-## Implemented foundation
+## Features
+- Firebase email/password registration, email verification, login, password reset, password change and per-browser persistent or session-only authentication.
+- Authenticated users get their own workspace; invite verified users using private expiring links, with Admin, Project manager, Site supervisor, Finance and Viewer roles.
+- Cloud Firestore is the authoritative data store: one validated document per domain record; separate private profile, feedback and business card. Firestore's server rules enforce membership, permitted module operations, verified identity, field schema, and revision increments. Atomic transactions reject stale revisions; listeners refresh data after server-confirmed changes.
+- Sign out all devices updates a Firestore revocation cutoff checked by the rules and session restoration. Firebase's SDK session is not an administrator-issued per-device credential; remote single-device revocation is not implemented. Sign-out-all removes application data access for earlier auth sessions, even if a Firebase ID token has not yet expired.
+- No paid Functions, Cloud Run, MongoDB hosting, or service account keys are required. Invitations are created as manually shareable links instead of automatic email, which requires a trusted mail service.
+- Existing browser-only data is not uploaded automatically. Existing demo records remain in that browser's local storage; new Firebase accounts require verified registration. Explicit migration of legacy records requires mapping the old account and validating each record.
 
-- `src/firebase/client.js`: public web SDK initialization.
-- `src/firebase/account.js`: real email/password registration, verification, sign-in, per-device persistence, password reset/change and sign-out; private profile keyed by Firebase Authentication UID.
-- `src/firebase/projects.js`: isolated personal workspace creation, project create/update, and real-time project listener with cleanup returned to the caller.
-- `firestore.rules`: deny-by-default prototype with owner-only profile and personal workspace/project access; verified email required for project access; strict field, range, timestamp and ownership validation. The owner can register a profile before verification but cannot read or update it until verified. No role fields are writable. All other paths, workspace/project deletion and sharing are deliberately denied.
-- `tests/firestore.rules.test.mjs`: emulator scenarios for unauthenticated reads, UID forgery, invalid field types/ranges, permission escalation, cross-user isolation, immutable fields and missing parent document.
-
-## Verification
-
-`npm test -- --watchAll=false --runInBand` and `npm run build` verify existing React code. `npm run test:rules` runs Firestore rules tests against the local emulator (latest Firebase CLI requires Java 25+). `npx -y firebase-tools@latest deploy --only firestore:rules --dry-run --project onsite-7b00d` compiles rules without publishing.
-
-## Release gates (not implemented)
-
-This branch intentionally does not replace `src/utils/api.js` or the existing login routes. The current client and Express API remain unchanged. Do not deploy as a Firebase production migration yet. The remaining work is to move all workspace domains to validated records and atomic operations, integrate the auth/profile SDK with Redux session restoration and UI, implement secure invitation and membership authorization, cross-device session invalidation, migration of any legacy data, and configure and test the GitHub Pages build base. Firestore security rules cannot enforce arbitrary nested Redux snapshot business invariants; avoid a single unrestricted JSON document. Keep personal profile data separate from shared workspace member records. Device-level remote revocation and automated invitation e-mail require a separately designed solution; do not claim they work with plain Firebase client SDK. Do not publish prototype rules or frontend until this is reviewed, emulator tests pass, and the production release gate is satisfied.
+## Checks
+- `CI=true npm test -- --watchAll=false --runInBand --testTimeout=30000`
+- `npm run test:firebase` uses local Auth/Firestore emulators on Java 25+. In a Java 21 environment the emulator suite was run with Firebase CLI 15.0.0; the latest CLI is used to validate/deploy the real project.
+- `npm run build` and `npx -y firebase-tools@latest deploy --only firestore --project onsite-7b00d`
+- Rules are a reviewed prototype, tested for access isolation, role escalation, invitations and session revocation. Additional independent security review is recommended before enrolling a large team; Firestore rules validate records and role permissions, but do not enforce every multi-record inventory/accounting invariant of the previous Express server. Large cascades are limited and financial records should be independently audited.

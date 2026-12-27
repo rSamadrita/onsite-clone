@@ -1,0 +1,31 @@
+name: Verify Firebase application
+on:
+  push:
+    branches: [main, firebase-spark-migration]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: npm ci
+      - run: npm test -- --watchAll=false --runInBand --testTimeout=30000
+        env:
+          CI: true
+      - run: npm run test:firebase
+      - run: npm run build
+        env:
+          CI: true
+          REACT_APP_BACKEND: firebase
+          REACT_APP_FIREBASE_EMULATOR: 'false'

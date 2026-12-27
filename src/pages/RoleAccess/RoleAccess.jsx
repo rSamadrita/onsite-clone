@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSelector } from "react-redux";
-import { api } from "../../utils/api";
+import { api, useFirebase } from "../../utils/api";
 import { refreshSession } from "../../redux/store";
 const ROLES = [
   "Admin",
@@ -31,6 +31,7 @@ export default function RoleAccess() {
   const [team, setTeam] = useState(null),
     [email, setEmail] = useState(""),
     [role, setRole] = useState("Viewer");
+  const [inviteLink, setInviteLink] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
@@ -52,8 +53,9 @@ export default function RoleAccess() {
     setError("");
     setMessage("");
     try {
-      await api(base + path, { method, body });
-      setMessage(success);
+      const result = await api(base + path, { method, body });
+      if(result?.link) setInviteLink(result.link);
+      setMessage(result?.link ? "Invitation created. Share the link privately with the invited person." : success);
       await refreshSession({ force: true });
       await load();
       return true;
@@ -123,9 +125,10 @@ export default function RoleAccess() {
                 </select>
               </label>
               <button className="ws-button" disabled={busy}>
-                Send invitation
+                {useFirebase ? "Create invitation link" : "Send invitation"}
               </button>
             </form>
+            {inviteLink && <label>Share this invitation privately<input readOnly value={inviteLink} onFocus={e=>e.target.select()}/></label>}
           </section>
         )}
         <section className="ws-panel">
@@ -139,7 +142,7 @@ export default function RoleAccess() {
                   {m.name}
                   {m.id === user.id ? " (you)" : ""}
                 </strong>
-                <p>{m.email}</p>
+                {m.email && <p>{m.email}</p>}
                 <span className="ws-chip">
                   {m.id === team.ownerId ? "Owner · " + m.role : m.role}
                 </span>

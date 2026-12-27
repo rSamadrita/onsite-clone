@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import AuthLayout from "../../components/Layout/AuthLayout";
-import { api } from "../../utils/api";
+import { api, useFirebase } from "../../utils/api";
 import { logout } from "../../redux/slices/authSlice";
 import { sessionChanged } from "../../redux/store";
 
@@ -10,7 +10,7 @@ export default function Recovery({ mode }) {
   const location = useLocation(),
     dispatch = useDispatch();
   const token = new URLSearchParams(location.hash.slice(1)).get("token");
-  const choose = mode === "verify" || mode === "reset";
+  const choose = !useFirebase && (mode === "verify" || mode === "reset");
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState("");
@@ -35,7 +35,7 @@ export default function Recovery({ mode }) {
     try {
       const result = await api("/auth/" + mode, {
         method: "POST",
-        body: choose ? { token, password } : { email },
+        body: choose ? { token, password } : { email, password },
       });
       setMessage(result.message);
       if (mode === "reset") {
@@ -56,7 +56,7 @@ export default function Recovery({ mode }) {
           {error}
         </p>
       )}
-      {message ? (
+      {useFirebase && (mode === "verify" || mode === "reset") ? <p>Use the Firebase link in your email to complete this action, then return to sign in.</p> : message ? (
         <p className="ws-notice" role="status">
           {message}
         </p>
@@ -111,6 +111,7 @@ export default function Recovery({ mode }) {
               />
             </label>
           )}
+          {useFirebase && mode === "resend" && <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>}
           <button className="ws-button" disabled={busy}>
             {busy ? "Please wait…" : choose ? "Set password" : "Send email"}
           </button>

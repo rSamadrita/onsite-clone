@@ -1,5 +1,5 @@
 import {
-  browserLocalPersistence, browserSessionPersistence,
+  browserLocalPersistence, browserSessionPersistence, inMemoryPersistence,
   createUserWithEmailAndPassword, EmailAuthProvider, onAuthStateChanged,
   reauthenticateWithCredential, sendEmailVerification, sendPasswordResetEmail,
   setPersistence, signInWithEmailAndPassword, signOut, updatePassword, updateProfile,
@@ -8,10 +8,12 @@ import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from './client';
 
 const continueUrl = 'https://rsamadrita.github.io/onsite-clone/';
+const sessionPersistence = typeof window === "undefined" ? inMemoryPersistence : browserSessionPersistence;
+const localPersistence = typeof window === "undefined" ? inMemoryPersistence : browserLocalPersistence;
 const profileRef = (uid) => doc(db, 'users', uid);
 
 export async function registerAccount({ name, email, company, password }) {
-  await setPersistence(auth, browserSessionPersistence);
+  await setPersistence(auth, sessionPersistence);
   const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
   try {
     await updateProfile(user, { displayName: name.trim() });
@@ -26,7 +28,7 @@ export async function registerAccount({ name, email, company, password }) {
 }
 
 export async function loginAccount({ email, password, remember }) {
-  await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+  await setPersistence(auth, remember ? localPersistence : sessionPersistence);
   const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
   try {
     await user.reload();
@@ -62,16 +64,17 @@ export const observeAccount = (callback) => onAuthStateChanged(auth, callback);
 export const logoutAccount = () => signOut(auth);
 export const resetAccountPassword = (email) => sendPasswordResetEmail(auth, email.trim(), { url: continueUrl });
 export async function resendAccountVerification(email, password) {
-  await setPersistence(auth, browserSessionPersistence);
+  await setPersistence(auth, sessionPersistence);
   const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
   try {
     if (!user.emailVerified) await sendEmailVerification(user, { url: continueUrl });
   } finally { await signOut(auth); }
 }
-export async function changeAccountPassword(currentPassword, newPassword) {
+export async function changeAccountPassword(currentPassword, newPassword, revokeSessions) {
   const user = auth.currentUser;
   if (!user?.email || !user.emailVerified) throw new Error('Verified sign-in required.');
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
   await updatePassword(user, newPassword);
+  if (revokeSessions) await revokeSessions();
   await signOut(auth);
 }
