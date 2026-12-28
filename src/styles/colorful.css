@@ -735,19 +735,45 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 .cv-auth-method {display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cv-auth-method button[aria-pressed="true"] {background:var(--on-primary)!important;color:white;border-color:var(--on-primary)}
 
-/* Original BuildGrid artwork: light surface keeps the crimson and charcoal
-   wordmark legible against the dark gradient without altering the logo. */
+/* BuildGrid artwork on light and dark surfaces. Preserve the original
+   architectural silhouette, with an ivory/gold colourway for burgundy. */
 .cv-brand__logo-surface {
-  display:block; width:188px; max-width:100%; padding:6px 9px;
-  background:#fff; border-radius:8px; box-shadow:0 2px 8px #23040b24;
+  display:block;position:relative;width:174px;max-width:100%;
+  padding:0;background:none;border:0;border-radius:0;box-shadow:none;
 }
-.cv-brand__logo {display:block;width:100%;height:auto;object-fit:contain}
-.cv-brand__descriptor {display:block;font-size:.72rem;font-weight:500;color:#fff8e8;letter-spacing:.01em;line-height:1.3}
+.cv-brand__logo {
+  display:block;width:100%;height:auto;object-fit:contain;
+}
+.cv-brand__descriptor {
+  display:block;font-size:.72rem;font-weight:500;color:#ecdac5;
+  letter-spacing:.025em;line-height:1.3;
+}
 .cv-brand--compact {display:flex;align-items:center}
-.cv-brand--compact .cv-brand__logo-surface {width:150px;padding:3px 7px;border-radius:6px}
-.ws-auth__intro .cv-brand__logo-surface {width:min(255px,100%);padding:7px 11px}
-.ws-auth__intro .cv-brand__descriptor {font-size:.85rem}
-.cv-footer .cv-brand__logo-surface {width:116px;padding:0;background:transparent;box-shadow:none;border-radius:0}
+.cv-brand--compact .cv-brand__logo-surface {width:132px}
+.sidebar .sidebar-header {padding:17px 18px 15px}
+.sidebar .cv-brand {gap:4px}
+.ws-auth__intro .cv-brand__logo-surface {width:min(235px,100%)}
+.ws-auth__intro .cv-brand__descriptor {font-size:.82rem}
+.cv-footer .cv-brand__logo-surface {width:116px}
+.cv-header .cv-brand__logo-surface {width:136px}
+.cv-header .cv-breadcrumb {padding-left:13px}
+.cv-header__left {gap:14px}
+
+/* A simple white silhouette remains readable if CSS masks are unavailable.
+   The actual image stays in the accessibility tree with its descriptive alt. */
+:is(.sidebar,.cv-header,.ws-auth__intro) .cv-brand__logo {
+  filter:brightness(0) invert(1);
+}
+@supports ((mask-image: url("")) or (-webkit-mask-image: url(""))) {
+  :is(.sidebar,.cv-header,.ws-auth__intro) .cv-brand__logo {opacity:0;filter:none}
+  :is(.sidebar,.cv-header,.ws-auth__intro) .cv-brand__logo-surface::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,#f8dfb3 0 31.8%,#fff8ed 31.8% 68.1%,#f8dfb3 68.1% 100%);
+    -webkit-mask:url("../assets/buildgrid-logo.webp") center/contain no-repeat;
+    mask:url("../assets/buildgrid-logo.webp") center/contain no-repeat;
+  }
+}
 @media(max-width:650px) {
-  .cv-header__brand .cv-brand__logo-surface {width:128px;padding:3px 6px}
+  .cv-header .cv-brand__logo-surface {width:126px}
+  .cv-header__left {gap:9px}
 }
