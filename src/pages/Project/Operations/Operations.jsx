@@ -36,12 +36,12 @@ function Editor({group,project,existing,role,onClose,onSave}) {
   </Dialog>;
 }
 const EMPTY={};
-export default function Operations({projectId}){
+export default function Operations({projectId,initialGroup}){
   const dispatch=useDispatch();
   const project=useSelector(s=>s.workspace.byProject[projectId]||EMPTY);
   const role=useSelector(s=>s.auth.user?.role);
-  const [section,setSection]=useState(SECTIONS[0]);
-  const [group,setGroup]=useState("boq");
+  const [section,setSection]=useState(OPERATIONS[initialGroup]?.section || SECTIONS[0]);
+  const [group,setGroup]=useState(GROUPS.includes(initialGroup) ? initialGroup : "boq");
   const [query,setQuery]=useState("");
   const [status,setStatus]=useState("All");
   const [editor,setEditor]=useState(null);

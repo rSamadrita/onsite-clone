@@ -87,7 +87,7 @@ export default function ProjectOverview() {
     MOM: <MOMDashboard projectId={id} />,
     Design: <DesignDashboard projectId={id} />,
     Documents: <DocumentsDashboard projectId={id} />,
-    Operations: <Operations projectId={id} />,
+    Operations: <Operations projectId={id} initialGroup={params.get("group")} key={params.get("group") || "default"} />,
     Settings: <Settings project={project} />,
   };
   const status = projectStatus(project,dateKey());
