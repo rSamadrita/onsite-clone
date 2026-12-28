@@ -615,14 +615,14 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 /* Global workspace search, integrated into the shared header. */
 .cv-header__left {flex:1 1 auto}
 .cv-global-search {position:relative;flex:0 1 clamp(230px,32vw,470px);min-width:0}
-.cv-global-search__field {display:flex;align-items:center;gap:9px;background:#fbe0e5;color:#79152a;border:1px solid #edb3c0;border-radius:10px;min-height:40px;padding:0 12px;box-shadow:0 2px 7px #44091824}
+.cv-global-search__field {display:flex;align-items:center;gap:9px;background:#540b1e;color:#fff8e8;border:1px solid #d28a9c;border-radius:10px;min-height:40px;padding:0 12px;box-shadow:0 2px 7px #44091824}
 .cv-global-search__field:focus-within {outline:2px solid #ffe0a6;outline-offset:2px}
 .cv-global-search__field>svg {font-size:22px;flex-shrink:0}
-.cv-global-search__field input {background:transparent;border:0;color:#65101e;width:100%;min-width:0;font:inherit;font-size:.82rem;outline:none}
+.cv-global-search__field input {background:transparent;border:0;color:#fff8e8;width:100%;min-width:0;font:inherit;font-size:.82rem;outline:none}
 .cv-global-search__field input:focus-visible {outline:none!important}
-.cv-global-search__field input::placeholder {color:#8b4254}
+.cv-global-search__field input::placeholder {color:#f0cbd4}
 .cv-global-search__field input::-webkit-search-cancel-button {display:none}
-.cv-global-search__field button {background:transparent;color:#79152a;display:grid;place-items:center;font-size:19px;flex-shrink:0}
+.cv-global-search__field button {background:transparent;color:#fff8e8;display:grid;place-items:center;font-size:19px;flex-shrink:0}
 .cv-global-search__results {position:absolute;top:calc(100% + 9px);left:0;right:0;z-index:110;background:#fffaf5;color:#342027;border:1px solid #e9c6cd;border-radius:12px;box-shadow:0 12px 28px #4a071035;max-height:min(65vh,440px);overflow:auto}
 .cv-global-search__status {padding:10px 14px;font-size:.74rem;color:#81505d;border-bottom:1px solid #efd9df}
 .cv-global-search__results ul {list-style:none;margin:0;padding:4px}
