@@ -61,8 +61,8 @@ const memberRef = (db, uid, owner='alice') => doc(db,'teams',owner,'members',uid
 const projectId = 'project_p1_p1';
 const rec = (db,id=projectId) => doc(db,'teams','alice','records',id);
 const project = {kind:'project',projectId:'p1',data:{id:'p1',name:'Site',address:'Address',startDate:'2026-12-27',endDate:'',value:100,status:'active',latitude:null,longitude:null,createdAt:'2026-12-27T00:00:00.000Z'}};
-async function setupTeam() {
-  const alice=db('alice');const batch=writeBatch(alice);
+async function setupTeam(alice=db('alice')) {
+  const batch=writeBatch(alice);
   batch.set(teamRef(alice),{ownerId:'alice',name:'Alice team',version:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
   batch.set(memberRef(alice,'alice'),{uid:'alice',name:'Alice',role:'Admin',inviteId:'',joinedAt:serverTimestamp()});
   await assertSucceeds(batch.commit());
@@ -151,9 +151,9 @@ test('operations: strict project links, supervisor submission, manager approval 
   await writeRecord(manager,6,rec(manager,'progress_p1_d'),{...progress,data:{...progress.data,status:'Approved'}},true);
   await writeRecord(alice,7,bRef,null,false);
 });
-test('all 16 operations registers can be created, submitted and approved in dependency order', async()=>{
+for (const username of [false,true]) test('all 16 operations registers can be created, submitted and approved in dependency order ('+(username?'username':'email')+')', async()=>{
   const {OPERATIONS}=await import('../src/utils/operations.mjs');
-  const alice=await setupTeam(); let version=1;
+  const alice=await setupTeam(username ? env.authenticatedContext('alice',{email:'alice@onsite-7b00d.invalid',email_verified:false,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_provider:'password'}}).firestore() : db('alice')); let version=1;
   for(const [kind,c] of Object.entries(OPERATIONS)){
     const data={id:kind,title:kind,createdAt:'2026-12-27T00:00:00.000Z',status:'Draft'};
     for(const f of c.fields){
@@ -166,4 +166,26 @@ test('all 16 operations registers can be created, submitted and approved in depe
     await writeRecord(alice,version++,target,{...record,data:{...data,status:'Submitted'}},true);
     await writeRecord(alice,version++,target,{...record,data:{...data,status:'Approved'}},true);
   }
+});
+
+test('username identities can bootstrap their own workspace but never claim verified invitations',async()=>{
+  const owner=await setupTeam();
+  const alias=(uid,email,provider="password")=>env.authenticatedContext(uid,{email,email_verified:false,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_provider:provider}}).firestore();
+  const user=alias("bob","builder@onsite-7b00d.invalid");
+  await assertSucceeds(setDoc(ref(user,"bob"),valid("bob")));
+  await assertSucceeds(getDoc(ref(user,"bob")));
+  const batch=writeBatch(user);
+  batch.set(teamRef(user,"bob"),{ownerId:"bob",name:"Builder",version:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  batch.set(memberRef(user,"bob","bob"),{uid:"bob",name:"Builder",role:"Admin",inviteId:"",joinedAt:serverTimestamp()});
+  await assertSucceeds(batch.commit());
+  await assertFails(getDoc(rec(user)));
+  await assertFails(setDoc(memberRef(user,"bob"),{uid:"bob",name:"Builder",role:"Admin",inviteId:"",joinedAt:serverTimestamp()}));
+  const invitation=doc(owner,"teams","alice","invites","alias");
+  await assertFails(setDoc(invitation,{email:"builder@onsite-7b00d.invalid",role:"Admin",createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+3600000)}));
+  await env.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),"teams","alice","invites","alias"),{email:"builder@onsite-7b00d.invalid",role:"Viewer",createdAt:Timestamp.now(),expiresAt:Timestamp.fromMillis(Date.now()+3600000)}));
+  await assertFails(getDoc(doc(user,"teams","alice","invites","alias")));
+  const join=writeBatch(user);join.set(memberRef(user,"bob"),{uid:"bob",name:"Builder",role:"Viewer",inviteId:"alias",joinedAt:serverTimestamp()});join.delete(doc(user,"teams","alice","invites","alias"));
+  await assertFails(join.commit());
+  await assertFails(getDoc(ref(alias("bob","builder@onsite-7b00d.invalid","anonymous"),"bob")));
+  await assertFails(getDoc(ref(alias("bob","builder@example.com"),"bob")));
 });

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { api } from "../../utils/api";
+import GoogleButton from "../../components/Layout/GoogleButton";
+import { api, useFirebase } from "../../utils/api";
 import { loginSuccess } from "../../redux/slices/authSlice";
 import { sessionChanged } from "../../redux/store";
 import AuthLayout from "../../components/Layout/AuthLayout";
@@ -33,6 +34,11 @@ export default function Login() {
       setLoading(false);
     }
   }
+  async function google() {
+    setLoading(true);setError("");
+    try {const result=await api("/auth/google",{method:"POST",body:{remember}});dispatch(loginSuccess(result));sessionChanged();navigate("/",{replace:true});}
+    catch(e){setError(e.message);} finally{setLoading(false);}
+  }
   return (
     <AuthLayout>
       <div>
@@ -47,10 +53,11 @@ export default function Login() {
         </p>
       )}
       <form className="ws-form" onSubmit={submit}>
+        {useFirebase && <><GoogleButton onClick={google} disabled={loading}/><div className="cv-auth-divider">or sign in with password</div></>}
         <label>
-          Email address
+          {useFirebase?"Email or username":"Email address"}
           <input
-            type="email"
+            type={useFirebase?"text":"email"}
             autoComplete="username"
             required
             maxLength={254}

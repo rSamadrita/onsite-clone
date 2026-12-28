@@ -737,3 +737,10 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   .ws-project-page .ws-record,.ws-project-page .ws-stat,.dash-project-card {background:white}
   .cv-project-hero,.project-card__cover {background:white;color:black}
 }
+
+/* Authentication method selection */
+.cv-google-button {width:100%;background:#fff!important;color:var(--on-ink)!important;gap:9px}
+.cv-auth-divider {display:flex;align-items:center;gap:10px;color:var(--on-muted);font-size:.82rem}
+.cv-auth-divider::before,.cv-auth-divider::after {content:"";height:1px;background:var(--on-card-border);flex:1}
+.cv-auth-method {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv-auth-method button[aria-pressed="true"] {background:var(--on-primary)!important;color:white;border-color:var(--on-primary)}

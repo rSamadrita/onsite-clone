@@ -35,7 +35,7 @@ export default function Join() {
         <p className="ws-error">
           Open the complete invitation link from your email.
         </p>
-      ) : user ? (
+      ) : user?.username ? (<p className="ws-notice">Email invitations require the verified email account that received the invitation. Sign out and sign in with that account.</p>) : user ? (
         <>
           <p>Accept the invitation as {user.email}.</p>
           {error && (

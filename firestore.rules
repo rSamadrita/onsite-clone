@@ -10,8 +10,7 @@ service cloud.firestore {
     function uidNotModified() { return request.resource.data.uid == resource.data.uid; }
     function isValidUser(uid) {
       let d = request.resource.data;
-      return d.keys().hasAll(['uid', 'name', 'company', 'createdAt', 'updatedAt'])
-        && d.keys().hasOnly(['uid', 'name', 'company', 'createdAt', 'updatedAt'])
+      return d.keys().size() == 5 && d.keys().hasOnly(['uid', 'name', 'company', 'createdAt', 'updatedAt'])
         && d.uid is string && d.uid.size() <= 128 && uidUnchanged(uid)
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
         && d.company is string && d.company.size() <= 120
@@ -19,7 +18,7 @@ service cloud.firestore {
     }
     match /users/{uid} {
       allow get: if active() && isOwner(uid);
-      allow create: if isOwner(uid) && (!request.auth.token.email_verified || active()) && isValidUser(uid) && request.resource.data.createdAt == request.time;
+      allow create: if isOwner(uid) && (!registered() || active()) && isValidUser(uid) && request.resource.data.createdAt == request.time;
       allow update: if active() && isOwner(uid) && isValidUser(uid)
         && uidNotModified() && request.resource.data.createdAt == resource.data.createdAt;
       allow list, delete: if false;
@@ -31,9 +30,21 @@ service cloud.firestore {
     // /teams/{id}/records/{id}: one validated domain record per document.
     // /users/{uid}/personal/{id}: card and feedback data, visible to owner only.
     // /users/{uid}/state/{personal,security}: revision and revocation cutoff.
-    function verified() { return isAuthenticated() && request.auth.token.email_verified == true; }
+    // Username passwords are authenticated by Firebase under a reserved, non-mail
+    // namespace. They grant UID-scoped access only, never verified-email rights.
+    function reservedAddress(email) {
+      return email is string && email.lower().matches('^.*@onsite-7b00d[.]invalid$');
+    }
+    function verified() { return isAuthenticated() && request.auth.token.email_verified == true
+      && request.auth.token.email is string && !reservedAddress(request.auth.token.email); }
+    function registered() {
+      return isAuthenticated() && request.auth.token.email is string
+        && ((request.auth.token.email_verified == true && !reservedAddress(request.auth.token.email))
+          || (request.auth.token.firebase.sign_in_provider == 'password'
+            && request.auth.token.email.matches('^[a-z0-9][a-z0-9_]{2,29}@onsite-7b00d[.]invalid$')));
+    }
     function active() {
-      return verified() && (
+      return registered() && (
         !exists(/databases/$(database)/documents/users/$(request.auth.uid)/state/security)
         || request.auth.token.auth_time * 1000 >= get(/databases/$(database)/documents/users/$(request.auth.uid)/state/security).data.revokedAt.toMillis()
       );
@@ -55,27 +66,24 @@ service cloud.firestore {
     function optionalText(x) { return str(x,0,4000); }
     function url(x) { return str(x,0,4000) && (x == '' || x.matches('^https?://.*')); }
     function validTeam(d,wid) {
-      return d.keys().hasAll(['ownerId','name','version','createdAt','updatedAt'])
-        && d.keys().hasOnly(['ownerId','name','version','createdAt','updatedAt'])
+      return d.keys().size() == 5 && d.keys().hasOnly(['ownerId','name','version','createdAt','updatedAt'])
         && d.ownerId == wid && str(d.name,1,120) && d.version is int && d.version >= 0
         && d.createdAt is timestamp && d.updatedAt == request.time;
     }
     function validMember(d,uid) {
-      return d.keys().hasAll(['uid','role','name','inviteId','joinedAt'])
-        && d.keys().hasOnly(['uid','role','name','inviteId','joinedAt'])
+      return d.keys().size() == 5 && d.keys().hasOnly(['uid','role','name','inviteId','joinedAt'])
         && d.uid == uid && validRole(d.role) && str(d.name,1,120)
         && str(d.inviteId,0,128) && d.joinedAt is timestamp;
     }
     function validInvite(d) {
-      return d.keys().hasAll(['email','role','expiresAt','createdAt'])
-        && d.keys().hasOnly(['email','role','expiresAt','createdAt'])
+      return d.keys().size() == 4 && d.keys().hasOnly(['email','role','expiresAt','createdAt'])
         && str(d.email,3,254) && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
-        && validRole(d.role) && d.createdAt == request.time && d.expiresAt is timestamp
+        && !reservedAddress(d.email) && validRole(d.role) && d.createdAt == request.time && d.expiresAt is timestamp
         && d.expiresAt > request.time && d.expiresAt <= request.time + duration.value(72,'h');
     }
     function validJoin(wid,d) {
       let i = get(invitePath(wid,d.inviteId)).data;
-      return d.inviteId != '' && exists(teamPath(wid)) && i.email == request.auth.token.email.lower()
+      return verified() && d.inviteId != '' && exists(teamPath(wid)) && i.email == request.auth.token.email.lower()
         && i.role == d.role && i.expiresAt > request.time && !existsAfter(invitePath(wid,d.inviteId));
     }
     // Operations records: exact per-register schema, stable project-scoped links and approval lifecycle.
@@ -103,7 +111,7 @@ service cloud.firestore {
       return getAfter(teamPath(wid)).data.version == get(teamPath(wid)).data.version + 1;
     }
     function validEnvelope(d,id) {
-      return d.keys().hasAll(['kind','projectId','data']) && d.keys().hasOnly(['kind','projectId','data'])
+      return d.keys().size() == 3 && d.keys().hasOnly(['kind','projectId','data'])
         && str(d.kind,1,30) && str(d.projectId,0,128) && d.data is map && identifier(d.data.id)
         && id == d.kind + '_' + (d.projectId == '' ? '-' : d.projectId) + '_' + d.data.id;
     }
@@ -126,8 +134,7 @@ service cloud.firestore {
       );
     }
     function validOperation(d,id) { return validEnvelope(d,id) && (d.kind == 'boq' ? validOpboq(d.data) : d.kind == 'rate' ? validOprate(d.data) : d.kind == 'progress' ? validOpprogress(d.data) : d.kind == 'variation' ? validOpvariation(d.data) : d.kind == 'request' ? validOprequest(d.data) : d.kind == 'quote' ? validOpquote(d.data) : d.kind == 'order' ? validOporder(d.data) : d.kind == 'receipt' ? validOpreceipt(d.data) : d.kind == 'workorder' ? validOpworkorder(d.data) : d.kind == 'contractorbill' ? validOpcontractorbill(d.data) : d.kind == 'clientbill' ? validOpclientbill(d.data) : d.kind == 'supplierbill' ? validOpsupplierbill(d.data) : d.kind == 'payroll' ? validOppayroll(d.data) : d.kind == 'equipment' ? validOpequipment(d.data) : d.kind == 'inspection' ? validOpinspection(d.data) : d.kind == 'lead' ? validOplead(d.data) : false); }
-    function validProject(d) { return d.keys().hasAll(['id', 'name', 'address', 'startDate', 'endDate', 'value', 'status', 'latitude', 'longitude', 'createdAt'])
-      && d.keys().hasOnly(['id', 'name', 'address', 'startDate', 'endDate', 'value', 'status', 'latitude', 'longitude', 'createdAt'])
+    function validProject(d) { return d.keys().size() == 10 && d.keys().hasOnly(['id', 'name', 'address', 'startDate', 'endDate', 'value', 'status', 'latitude', 'longitude', 'createdAt'])
       && identifier(d.id)
       && str(d.name,1,120)
       && str(d.address,1,4000)
@@ -139,8 +146,7 @@ service cloud.firestore {
       && (d.longitude == null || (d.longitude is number && d.longitude >= -180 && d.longitude <= 180))
       && iso(d.createdAt)
       && (d.endDate == '' || d.endDate >= d.startDate); }
-    function validParty(d) { return d.keys().hasAll(['id', 'projectId', 'type', 'name', 'phone', 'email', 'address'])
-      && d.keys().hasOnly(['id', 'projectId', 'type', 'name', 'phone', 'email', 'address'])
+    function validParty(d) { return d.keys().size() == 7 && d.keys().hasOnly(['id', 'projectId', 'type', 'name', 'phone', 'email', 'address'])
       && identifier(d.id)
       && identifier(d.projectId)
       && d.type in ['Client', 'Staff', 'Worker', 'Investor', 'Material Supplier', 'Labour Contractor', 'Equipment Supplier']
@@ -167,21 +173,18 @@ service cloud.firestore {
       && iso(d.createdAt)
       && (!('note' in d) || optionalText(d.note))
       && (!('partyId' in d) || optionalId(d.partyId)); }
-    function validStaff(d) { return d.keys().hasAll(['id', 'name', 'role', 'category'])
-      && d.keys().hasOnly(['id', 'name', 'role', 'category'])
+    function validStaff(d) { return d.keys().size() == 4 && d.keys().hasOnly(['id', 'name', 'role', 'category'])
       && identifier(d.id)
       && str(d.name,1,4000)
       && str(d.role,1,4000)
       && d.category in ['Site Staff', 'Labour Contractor']; }
-    function validAttendance(d) { return d.keys().hasAll(['id', 'date', 'staffId', 'status'])
-      && d.keys().hasOnly(['id', 'date', 'staffId', 'status'])
+    function validAttendance(d) { return d.keys().size() == 4 && d.keys().hasOnly(['id', 'date', 'staffId', 'status'])
       && identifier(d.id)
       && date(d.date)
       && identifier(d.staffId)
       && d.status in ['present', 'absent', 'leave', 'week_off']
       && d.id == d.date + '_' + d.staffId; }
-    function validMaterial(d) { return d.keys().hasAll(['id', 'name', 'unit', 'inStock', 'createdAt'])
-      && d.keys().hasOnly(['id', 'name', 'unit', 'inStock', 'createdAt'])
+    function validMaterial(d) { return d.keys().size() == 5 && d.keys().hasOnly(['id', 'name', 'unit', 'inStock', 'createdAt'])
       && identifier(d.id)
       && str(d.name,1,4000)
       && str(d.unit,1,4000)
@@ -251,16 +254,14 @@ service cloud.firestore {
       && (!('title' in d) || optionalText(d.title))
       && (!('website' in d) || url(d.website))
       && d.id == 'card'; }
-    function validFeedback(d) { return d.keys().hasAll(['id', 'category', 'text', 'date'])
-      && d.keys().hasOnly(['id', 'category', 'text', 'date'])
+    function validFeedback(d) { return d.keys().size() == 4 && d.keys().hasOnly(['id', 'category', 'text', 'date'])
       && identifier(d.id)
       && d.category in ['Feature request', 'Bug report', 'Usability', 'Other']
       && str(d.text,1,4000)
       && iso(d.date); }
 
     function validOpboq(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','unit','quantity','rate','cost','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','unit','quantity','rate','cost','notes'])
+      return d.keys().size() == 10 && d.keys().hasOnly(['id','createdAt','status','title','date','unit','quantity','rate','cost','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -271,8 +272,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOprate(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','category','unit','rate','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','category','unit','rate','notes'])
+      return d.keys().size() == 9 && d.keys().hasOnly(['id','createdAt','status','title','date','category','unit','rate','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -282,8 +282,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpprogress(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','quantity','location','url','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','quantity','location','url','notes'])
+      return d.keys().size() == 10 && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','quantity','location','url','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -294,8 +293,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpvariation(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','direction','quantity','rate','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','direction','quantity','rate','notes'])
+      return d.keys().size() == 10 && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','direction','quantity','rate','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -306,8 +304,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOprequest(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','material','unit','quantity','needed','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','material','unit','quantity','needed','notes'])
+      return d.keys().size() == 10 && d.keys().hasOnly(['id','createdAt','status','title','date','material','unit','quantity','needed','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -318,8 +315,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpquote(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','requestId','supplier','quantity','rate','validUntil','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','requestId','supplier','quantity','rate','validUntil','notes'])
+      return d.keys().size() == 11 && d.keys().hasOnly(['id','createdAt','status','title','date','requestId','supplier','quantity','rate','validUntil','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -331,8 +327,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOporder(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','quoteId','quantity','rate','needed','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','quoteId','quantity','rate','needed','notes'])
+      return d.keys().size() == 10 && d.keys().hasOnly(['id','createdAt','status','title','date','quoteId','quantity','rate','needed','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -343,8 +338,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpreceipt(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','orderId','quantity','rejected','deliveryRef','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','orderId','quantity','rejected','deliveryRef','notes'])
+      return d.keys().size() == 10 && d.keys().hasOnly(['id','createdAt','status','title','date','orderId','quantity','rejected','deliveryRef','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -355,8 +349,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpworkorder(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','contractor','quantity','rate','due','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','contractor','quantity','rate','due','notes'])
+      return d.keys().size() == 11 && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','contractor','quantity','rate','due','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -368,8 +361,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpcontractorbill(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','workorderId','quantity','rate','retention','paid','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','workorderId','quantity','rate','retention','paid','notes'])
+      return d.keys().size() == 11 && d.keys().hasOnly(['id','createdAt','status','title','date','workorderId','quantity','rate','retention','paid','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -381,8 +373,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpclientbill(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','boqId','quantity','rate','tax','paid','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','quantity','rate','tax','paid','notes'])
+      return d.keys().size() == 11 && d.keys().hasOnly(['id','createdAt','status','title','date','boqId','quantity','rate','tax','paid','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -394,8 +385,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpsupplierbill(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','receiptId','quantity','rate','tax','paid','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','receiptId','quantity','rate','tax','paid','notes'])
+      return d.keys().size() == 11 && d.keys().hasOnly(['id','createdAt','status','title','date','receiptId','quantity','rate','tax','paid','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -407,8 +397,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOppayroll(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','worker','periodStart','periodEnd','days','rate','overtime','deductions','paid','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','worker','periodStart','periodEnd','days','rate','overtime','deductions','paid','notes'])
+      return d.keys().size() == 14 && d.keys().hasOnly(['id','createdAt','status','title','date','worker','periodStart','periodEnd','days','rate','overtime','deductions','paid','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -424,8 +413,7 @@ service cloud.firestore {
         && d.periodStart <= d.periodEnd && d.deductions <= d.days * d.rate + d.overtime;
     }
     function validOpequipment(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','asset','hours','fuel','rate','other','condition','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','asset','hours','fuel','rate','other','condition','notes'])
+      return d.keys().size() == 12 && d.keys().hasOnly(['id','createdAt','status','title','date','asset','hours','fuel','rate','other','condition','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -438,8 +426,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOpinspection(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','area','category','check','result','assignee','due','url','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','area','category','check','result','assignee','due','url','notes'])
+      return d.keys().size() == 13 && d.keys().hasOnly(['id','createdAt','status','title','date','area','category','check','result','assignee','due','url','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -453,8 +440,7 @@ service cloud.firestore {
         && str(d.notes,0,4000);
     }
     function validOplead(d) {
-      return d.keys().hasAll(['id','createdAt','status','title','date','customer','value','stage','followUp','notes'])
-        && d.keys().hasOnly(['id','createdAt','status','title','date','customer','value','stage','followUp','notes'])
+      return d.keys().size() == 10 && d.keys().hasOnly(['id','createdAt','status','title','date','customer','value','stage','followUp','notes'])
         && iso(d.createdAt) && d.status in ['Draft','Submitted','Approved','Rejected','Cancelled']
         && str(d.title,1,200)
         && date(d.date)
@@ -479,12 +465,12 @@ service cloud.firestore {
     function operationTransition(wid) {
       let old = resource.data.data.status;
       let next = request.resource.data.data.status;
-      return (old == 'Approved' && next == 'Approved' && resource.data.kind in ['contractorbill','clientbill','supplierbill','payroll']
+      return old in ['Draft','Rejected'] ? (next == old || next in ['Submitted','Cancelled'])
+        : old == 'Submitted' ? (next in ['Approved','Rejected'] && canApproveOperation(role(wid),resource.data.kind)
+          && request.resource.data.data.diff(resource.data.data).affectedKeys().hasOnly(['status']))
+        : (old == 'Approved' && next == 'Approved' && resource.data.kind in ['contractorbill','clientbill','supplierbill','payroll']
           && role(wid) in ['Admin','Finance'] && request.resource.data.data.diff(resource.data.data).affectedKeys().hasOnly(['paid'])
-          && ((resource.data.data.paid == 'Unpaid' && request.resource.data.data.paid in ['Part paid','Paid']) || (resource.data.data.paid == 'Part paid' && request.resource.data.data.paid == 'Paid')))
-        || (old in ['Draft','Rejected'] && (next == old || next in ['Submitted','Cancelled']))
-        || (old == 'Submitted' && next in ['Approved','Rejected'] && canApproveOperation(role(wid),resource.data.kind)
-          && request.resource.data.data.diff(resource.data.data).affectedKeys().hasOnly(['status']));
+          && ((resource.data.data.paid == 'Unpaid' && request.resource.data.data.paid in ['Part paid','Paid']) || (resource.data.data.paid == 'Part paid' && request.resource.data.data.paid == 'Paid')));
     }
     function scoped(wid,d) {
       return identifier(d.projectId) && (
@@ -522,11 +508,11 @@ service cloud.firestore {
         allow delete: if admin(wid) && uid != wid && uid != request.auth.uid;
       }
       match /invites/{id} {
-        allow get: if active() && (admin(wid) || (resource.data.email == request.auth.token.email.lower() && resource.data.expiresAt > request.time));
+        allow get: if active() && (admin(wid) || (verified() && resource.data.email == request.auth.token.email.lower() && resource.data.expiresAt > request.time));
         allow list: if admin(wid);
         allow create: if admin(wid) && validInvite(request.resource.data);
         allow update: if false;
-        allow delete: if admin(wid) || (active() && resource.data.email == request.auth.token.email.lower()
+        allow delete: if admin(wid) || (active() && verified() && resource.data.email == request.auth.token.email.lower()
           && resource.data.expiresAt > request.time && !exists(memberPath(wid,request.auth.uid))
           && getAfter(memberPath(wid,request.auth.uid)).data.inviteId == id);
       }
@@ -549,7 +535,7 @@ service cloud.firestore {
       allow list: if active() && resource.data.uid == request.auth.uid;
     }
     function validRevision(d) {
-      return d.keys().hasAll(['version','updatedAt']) && d.keys().hasOnly(['version','updatedAt'])
+      return d.keys().size() == 2 && d.keys().hasOnly(['version','updatedAt'])
         && d.version is int && d.version > 0 && d.updatedAt == request.time;
     }
     function personalPath(uid) { return /databases/$(database)/documents/users/$(uid)/state/personal; }
@@ -563,7 +549,7 @@ service cloud.firestore {
     }
     function validCutoff(d) { return d.keys().hasOnly(['revokedAt']) && d.keys().hasAll(['revokedAt']) && d.revokedAt == request.time; }
     match /users/{uid}/state/security {
-      allow get: if verified() && isOwner(uid);
+      allow get: if registered() && isOwner(uid);
       allow create, update: if active() && isOwner(uid) && validCutoff(request.resource.data);
     }
     function validPersonal(d,id) { return validRecord(d,id) && d.projectId == '' && d.kind in ['card','feedback']; }

@@ -62,7 +62,7 @@ export default function Security() {
       <header className="ws-heading">
         <div>
           <h1>Account security</h1>
-          <p>{user.email} · Verified email</p>
+          <p>{user.username ? "@"+user.username+" · Username account" : user.email+" · Verified email"}</p>
         </div>
       </header>
       {error && (
@@ -109,8 +109,9 @@ export default function Security() {
           Sign out all devices
         </button>
       </section>
-      <section className="ws-panel">
+      {user.passwordAvailable===false ? <section className="ws-panel"><h2>Google account</h2><p className="ws-muted">Manage your password and recovery options in your Google account.</p></section> : <section className="ws-panel">
         <h2>Change password</h2>
+        {user.username && <p className="ws-notice">Username accounts have no email password recovery. Keep a secure copy of your password.</p>}
         <p className="ws-muted">
           Changing your password signs out all devices.
         </p>
@@ -154,7 +155,7 @@ export default function Security() {
             Change password
           </button>
         </form>
-      </section>
+      </section>}
     </div>
   );
 }

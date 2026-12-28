@@ -84,6 +84,26 @@ test('verified registration, two independently signed-in devices, shared data, s
     await assert.rejects(()=>firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:joined.workspace.version,personalVersion:0,action:{type:'projects/deleteProject',payload:project.id}}}),/permission/);
     await logout();await login(owner);await firebaseApi('/auth/logout-all',{method:'POST'});
     await assert.rejects(()=>getDocFromServer(doc(secondDb,'teams',wid)),/permission|denied/i);
+    // Username sign-up is password-backed but deliberately not email-verified.
+    const username="builder_test";
+    await firebaseApi('/auth/register',{method:'POST',body:{method:'username',username,name:'Builder',company:'No email',password}});
+    const named=await firebaseApi('/auth/login',{method:'POST',body:{identifier:username,password}});
+    assert.equal(named.user.username,username);
+    assert.equal(named.user.email,'');
+    assert.equal(auth.currentUser.emailVerified,false);
+    assert.equal(named.workspace.role,'Admin');
+    await signOut(secondAuth);
+    await signInWithEmailAndPassword(secondAuth,username+'@onsite-7b00d.invalid',password);
+    assert.equal(secondAuth.currentUser.uid,auth.currentUser.uid);
+    const newState=await firebaseApi('/workspaces/'+named.workspace.id+'/action',{method:'POST',body:{version:0,personalVersion:0,action:{type:'projects/addProject',payload:{name:'Username project',address:'Site',startDate:'2026-12-27',endDate:'',value:1}}}});
+    const item=newState.data.projects.projects[0];
+    assert.equal((await getDocFromServer(doc(secondDb,'teams',named.workspace.id,'records','project_'+item.id+'_'+item.id))).data().data.name,'Username project');
+    await assert.rejects(()=>getDocFromServer(doc(secondDb,'teams',wid)),/permission|denied/i);
+    await assert.rejects(()=>firebaseApi('/workspaces/join',{method:'POST',body:{token}}),/verified email/);
+    await logout();
+    const loginAgain=await firebaseApi('/auth/login',{method:'POST',body:{email:username.toUpperCase(),password}});
+    assert.equal(loginAgain.data.projects.projects[0].name,'Username project');
+
   } finally {
     await signOut(secondAuth);await terminate(secondDb);await deleteApp(secondApp);
     await signOut(auth);await terminate(db);await deleteApp(app);

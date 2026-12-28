@@ -3,6 +3,7 @@ import {
   runTransaction, serverTimestamp, Timestamp, writeBatch,
 } from "firebase/firestore";
 import { auth, db } from "./client";
+import { permittedAccount, hasVerifiedEmail, realEmail } from "./identity";
 import { loadProfile } from "./account";
 import { hydrate, flatten, applyAction, changes, isPersonal } from "./records";
 const fail = (message, status = 400) => Object.assign(new Error(message), {status});
@@ -17,7 +18,7 @@ const allRoles = ["Admin", "Project manager", "Site supervisor", "Finance", "Vie
 export async function getUser() {
   await auth.authStateReady();
   const user = auth.currentUser;
-  if (!user?.emailVerified) throw fail("Verified sign-in required.",401);
+  if (!permittedAccount(user)) throw fail("Sign-in required.",401);
   const token = await user.getIdTokenResult();
   const security = await getDocFromServer(securityRef(user.uid));
   if (security.exists() && Date.parse(token.authTime) < security.data().revokedAt.toMillis()) {
@@ -110,11 +111,13 @@ export async function invite(wid,{email,role}){
   await getUser();
   if(!allRoles.includes(role))throw fail("Invalid role.");
   const ref=doc(collection(teamRef(wid),"invites"));
-  await writeBatch(db).set(ref,{email:email.trim().toLowerCase(),role,expiresAt:Timestamp.fromMillis(Date.now()+71*60*60*1000),createdAt:serverTimestamp()}).commit();
+  await writeBatch(db).set(ref,{email:realEmail(email).toLowerCase(),role,expiresAt:Timestamp.fromMillis(Date.now()+71*60*60*1000),createdAt:serverTimestamp()}).commit();
   return {link:"https://rsamadrita.github.io/onsite-clone/join#token="+encodeURIComponent(wid+"."+ref.id)};
 }
 export async function join(token){
-  const user=await getUser(),profile=await loadProfile(user);
+  const user=await getUser();
+  if (!hasVerifiedEmail(user)) throw fail("Join with the verified email address that received the invitation.",403);
+  const profile=await loadProfile(user);
   const [wid,id,...extra]=String(token||"").split(".");
   if(!wid || !id || extra.length || !/^[A-Za-z0-9_-]+$/.test(wid) || !/^[A-Za-z0-9_-]+$/.test(id))throw fail("Invalid invitation.");
   const ref=doc(teamRef(wid),"invites",id);
