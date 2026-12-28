@@ -22,7 +22,7 @@ export default function Header() {
   return <header className="header cv-header">
     <div className="cv-header__left">
       <button type="button" className="menu" aria-label="Toggle navigation" aria-expanded={open} onClick={()=>dispatch(toggleSidebar())}><HiOutlineMenu/></button>
-      <Link to="/" className="cv-header__brand" aria-label="Civrenza dashboard"><Brand compact/></Link>
+      <Link to="/" className="cv-header__brand" aria-label="Onsite dashboard"><Brand compact/></Link>
       <nav className="cv-breadcrumb" aria-label="Breadcrumb"><Link to={project?"/#projects":"/"}>{project?"Projects":"Workspace"}</Link><MdChevronRight aria-hidden="true"/><span aria-current="page">{label}</span></nav>
     </div>
     <GlobalSearch/>

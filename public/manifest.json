@@ -1,6 +1,6 @@
 {
-  "short_name": "Civrenza",
-  "name": "Civrenza — Construction Workspace",
+  "short_name": "Onsite",
+  "name": "Onsite — Construction Workspace",
   "icons": [
     {
       "src": "favicon.ico",
@@ -20,6 +20,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#650d19",
+  "theme_color": "#8B1221",
   "background_color": "#ffffff"
 }
