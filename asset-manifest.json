@@ -1,17 +1,18 @@
 {
   "files": {
-    "main.css": "/onsite-clone/static/css/main.9256303a.css",
-    "main.js": "/onsite-clone/static/js/main.11b593de.js",
-    "static/js/628.95e21ccc.chunk.js": "/onsite-clone/static/js/628.95e21ccc.chunk.js",
+    "main.css": "/onsite-clone/static/css/main.7b2ed482.css",
+    "main.js": "/onsite-clone/static/js/main.f674eba0.js",
+    "static/js/628.9fcde6d7.chunk.js": "/onsite-clone/static/js/628.9fcde6d7.chunk.js",
     "static/js/389.2c91d7bd.chunk.js": "/onsite-clone/static/js/389.2c91d7bd.chunk.js",
     "static/media/construction-highrise.webp": "/onsite-clone/static/media/construction-highrise.dbab3a25565e993271f1.webp",
     "static/media/construction-planning.webp": "/onsite-clone/static/media/construction-planning.f1e8c47d71758d2ab570.webp",
     "static/media/project-blueprint.webp": "/onsite-clone/static/media/project-blueprint.fc0c310cc710b2a91b14.webp",
     "static/media/construction-hero.webp": "/onsite-clone/static/media/construction-hero.5e5033030795ac9699ed.webp",
+    "static/media/buildgrid-logo.webp": "/onsite-clone/static/media/buildgrid-logo.0adb654a5af36f88c425.webp",
     "index.html": "/onsite-clone/index.html"
   },
   "entrypoints": [
-    "static/css/main.9256303a.css",
-    "static/js/main.11b593de.js"
+    "static/css/main.7b2ed482.css",
+    "static/js/main.f674eba0.js"
   ]
 }
