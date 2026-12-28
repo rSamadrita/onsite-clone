@@ -406,9 +406,9 @@ body {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sa
 @media(prefers-reduced-motion:reduce){.cv-module-grid .cv-module-card{transition:none}}
 @media print {.cv-footer,.cv-module-heading,.cv-project-hero__actions,.cv-project-back{display:none!important}.cv-project-hero{background:white;color:black;box-shadow:none}.cv-project-hero h1,.cv-project-hero__facts span,.cv-project-hero__info p{color:black}}
 
-/* Elevation system: a cooler work surface and clearly raised card layers. */
+/* Elevation system: a white work surface and clearly raised card layers. */
 :root {
-  --cv-page-bg:#e5eaf1;
+  --cv-page-bg:#ffffff;
   --cv-card-bg:#ffffff;
   --cv-card-line:#c9d1dd;
   --cv-card-shadow:0 3px 6px rgba(33,44,65,.09),0 9px 23px rgba(33,44,65,.14);
@@ -419,7 +419,25 @@ body {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sa
   --workspace-surface:#edf1f6;
 }
 body,.layout,.main-content,.page {background:var(--cv-page-bg)}
-.header.cv-header {background:#fff!important;border-bottom:1px solid #cbd3df!important;box-shadow:0 3px 12px #25314a1c!important}
+.header.cv-header {
+  background:linear-gradient(110deg,#4a0710 0%,#761522 58%,#941d34 100%)!important;
+  color:#fff8e8;
+  border-bottom:2px solid #d5ad72!important;
+  box-shadow:0 4px 16px #4a071033!important;
+}
+.cv-header .cv-brand__mark {background:linear-gradient(140deg,#fff4d5,#e6ba76);color:#650d19;box-shadow:0 2px 9px #23040b40}
+.cv-header .cv-brand__wordmark {color:#fff8e8}
+.cv-header .cv-breadcrumb {color:#e8c8c4;border-left:1px solid #ffffff36;padding-left:16px}
+.cv-header .cv-breadcrumb a {color:#ffe0a6}
+.cv-header .cv-breadcrumb span {color:#fff8e8}
+.cv-header .cv-breadcrumb a:hover {color:white;text-decoration:underline}
+.cv-header .menu {color:#fff8e8;background:transparent;border-radius:7px}
+.cv-header .menu:hover,.cv-header .cv-header__account:hover {background:#ffffff19}
+.cv-header .cv-header__account {color:#fff8e8}
+.cv-header .cv-header__avatar {background:linear-gradient(140deg,#fff4d5,#e6ba76);color:#650d19;border:1px solid #fff2c9}
+.cv-header .cv-header__account-text small {color:#f2d5ce}
+.cv-header :focus-visible {outline-color:#ffe0a6!important}
+.cv-header .cv-sync-status[data-state="ready"] {display:none}
 .cv-footer {border-top-color:#c9d1dd;box-shadow:0 -3px 12px #25314a0d}
 .ws-page {gap:22px}
 .ws-panel {
@@ -536,7 +554,7 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   .ws-panel,.ws-record,.ws-stat,.cv-module-card,.dash-project-card,.ws-table-wrap {box-shadow:none!important}
 }
 
-/* Cream card palette trial — preserve slate canvas, semantic accents and elevation. */
+/* Cream card surfaces — preserve semantic accents and elevation on the white canvas. */
 :root {
   --cv-card-bg:#fff8e8;
   --cv-card-inner:#fffcf1;
