@@ -535,3 +535,61 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   .layout,.main-content,.page,.ws-panel,.ws-project-page>.ws-module-fields .ws-panel,.ws-project-page>.ws-module-fields .ws-panel .ws-panel {background:white}
   .ws-panel,.ws-record,.ws-stat,.cv-module-card,.dash-project-card,.ws-table-wrap {box-shadow:none!important}
 }
+
+/* Cream card palette trial — preserve slate canvas, semantic accents and elevation. */
+:root {
+  --cv-card-bg:#fff8e8;
+  --cv-card-inner:#fffcf1;
+  --cv-card-recessed:#f6edd9;
+  --cv-card-line:#d8c8a9;
+}
+.ws-panel,.dash-projects,.dash-project-card,.ws-record,
+.ws-project-page>.ws-module-fields .ws-panel {
+  background:var(--cv-card-bg);
+  border-color:var(--cv-card-line);
+}
+.ws-panel .ws-panel {
+  background:var(--cv-card-inner);
+  border-color:var(--cv-card-line);
+}
+.ws-project-page>.ws-module-fields .ws-panel {
+  border-top-color:var(--tone);
+}
+.ws-project-page>.ws-module-fields .ws-panel .ws-panel {
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tone-soft) 70%,var(--cv-card-inner)),var(--cv-card-inner) 115px);
+  border-color:color-mix(in srgb,var(--tone) 28%,var(--cv-card-inner));
+  border-top-color:color-mix(in srgb,var(--tone) 75%,var(--cv-card-inner));
+}
+.ws-stat,.ws-project-page .ws-stat {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--tone-soft) 78%,var(--cv-card-bg)),color-mix(in srgb,var(--tone-soft) 28%,var(--cv-card-inner)));
+}
+.ws-project-page .ws-record {
+  background:linear-gradient(150deg,color-mix(in srgb,var(--tone-soft) 70%,var(--cv-card-inner)),var(--cv-card-inner) 110px);
+}
+.cv-module-grid .cv-module-card {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--tone-soft) 76%,var(--cv-card-bg)),var(--cv-card-inner) 130%);
+}
+.cv-module-grid .cv-module-card[aria-current="page"] {background:var(--tone)}
+.dash-quick {
+  background:linear-gradient(color-mix(in srgb,var(--tone-soft) 84%,var(--cv-card-bg)) 0 58%,var(--cv-card-inner) 58%);
+}
+.project-donut__center {background:var(--cv-card-bg)}
+.project-card__finance>div {
+  background:color-mix(in srgb,var(--metric-bg) 78%,var(--cv-card-bg));
+}
+.project-card__progress {background:color-mix(in srgb,#edf5ed 56%,var(--cv-card-inner))}
+.dash-projects__toolbar,.ws-project-page .ws-toolbar,.cv-site-headroom {
+  background:var(--cv-card-recessed);
+  border-color:var(--cv-card-line);
+}
+.ws-project-page .ws-empty,.ws-empty {
+  background:var(--cv-card-recessed);
+  border-color:var(--cv-card-line);
+}
+.ws-table-wrap,.ws-project-page .ws-table-wrap {background:var(--cv-card-inner);border-color:var(--cv-card-line)}
+.ws-project-page .ws-table tbody tr:nth-child(even) {background:color-mix(in srgb,var(--tone-soft) 50%,var(--cv-card-inner))}
+@media print {
+  .ws-panel,.ws-panel .ws-panel,.ws-project-page>.ws-module-fields .ws-panel,
+  .ws-project-page>.ws-module-fields .ws-panel .ws-panel,.ws-record,.ws-stat,
+  .ws-project-page .ws-record,.ws-project-page .ws-stat,.dash-project-card {background:white}
+}
