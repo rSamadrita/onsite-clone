@@ -1,4 +1,4 @@
-/* Onsite brand, warm neutrals and accessible semantic colours. */
+/* BuildGrid brand, warm neutrals and accessible semantic colours. */
 :root {
   --primary:#540b1e; --primary-light:#8b1221; --bg:#faf9f9;
   --workspace-ink:#251c20; --workspace-accent:#8b1221;
@@ -282,13 +282,8 @@ body {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sa
 }
 @media print {.dash-hero,.dash-quick-actions{display:none}.dash-chart-grid{display:block}.ws-panel{box-shadow:none}}
 
-/* Onsite identity and shared application shell. */
-.cv-brand {display:inline-flex;align-items:center;gap:11px;min-width:0;color:inherit}
-.cv-brand__mark {display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;background:#e2c48d;color:#540b1e;border-radius:12px;font-size:27px;font-weight:850;letter-spacing:-.065em;line-height:1;box-shadow:0 3px 10px #2d0a1612}
-.cv-brand__wordmark {font-size:1.35rem;letter-spacing:-.045em;line-height:1.1;font-weight:780;white-space:nowrap}
-.cv-brand__wordmark small {display:block;font-size:.67rem;font-weight:450;letter-spacing:.01em;color:#e9c9ce;margin-top:5px}
-.cv-brand--compact .cv-brand__mark {height:34px;width:34px;border-radius:9px;font-size:22px;background:#540b1e;color:#e2c48d}
-.cv-brand--compact .cv-brand__wordmark {font-size:1.15rem;color:#540b1e}
+/* BuildGrid identity and shared application shell. */
+.cv-brand {display:inline-flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;max-width:100%;color:inherit}
 .sidebar .sidebar-header {padding-bottom:21px}
 .cv-header {height:65px!important;gap:16px;border-bottom:1px solid #e9dfe2!important;padding:0 25px!important}
 .cv-header__left,.cv-header__right,.cv-breadcrumb,.cv-header__account,.cv-sync-status {display:flex;align-items:center;min-width:0}
@@ -318,7 +313,6 @@ body {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sa
 .cv-footer--public {border:0;background:transparent;padding:18px 0;justify-content:center;align-self:end}
 .ws-auth__content {grid-template-rows:1fr auto}
 .ws-auth__intro .cv-brand {color:#fff}
-.ws-auth__intro .cv-brand__wordmark {font-size:1.7rem}
 @media(min-width:993px){.layout:has(.ws-dashboard-page) .header {display:flex}}
 /* Premium project workspace */
 .cv-project-hero {
@@ -389,8 +383,6 @@ body {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sa
 @media(max-width:992px) {.cv-header{padding:0 14px!important}.cv-header__left{gap:9px}.cv-header__right{gap:10px}.cv-header__account-text{display:none}}
 @media(max-width:650px) {
  .cv-header {height:58px!important;gap:8px}
- .cv-header__brand .cv-brand__mark {width:30px;height:30px;font-size:20px}
- .cv-header__brand .cv-brand__wordmark {font-size:1.05rem}
  .cv-breadcrumb {display:none}
  .cv-sync-status {padding:6px}.cv-sync-status span {display:none}
  .cv-header__account {padding:0}.cv-header__avatar {width:32px;height:32px}
@@ -425,8 +417,6 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   border-bottom:2px solid #d5ad72!important;
   box-shadow:0 4px 16px #540b1e33!important;
 }
-.cv-header .cv-brand__mark {background:linear-gradient(140deg,#fff4d5,#e6ba76);color:#540b1e;box-shadow:0 2px 9px #23040b40}
-.cv-header .cv-brand__wordmark {color:#fff8e8}
 .cv-header .cv-breadcrumb {color:#e8c8c4;border-left:1px solid #ffffff36;padding-left:16px}
 .cv-header .cv-breadcrumb a {color:#ffe0a6}
 .cv-header .cv-breadcrumb span {color:#fff8e8}
@@ -642,7 +632,7 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   .cv-global-search__field {min-height:38px}
 }
 
-/* Onsite design tokens: AA-tested foreground/surface pairs.
+/* BuildGrid design tokens: AA-tested foreground/surface pairs.
    Decorative card borders are distinct from functional control boundaries. */
 :root {
   --on-primary:#8b1221;
@@ -685,7 +675,7 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 .sidebar {background:linear-gradient(155deg,#3a0712,var(--on-primary-deep) 55%,#3a0712)!important}
 .sidebar .sidebar-nav a.active {background:var(--on-primary);box-shadow:inset 3px 0 var(--on-secondary-light)}
 .sidebar .sidebar-workspace select {border-color:#e2c48d}
-.cv-header .cv-brand__mark,.cv-header .cv-header__avatar {background:linear-gradient(140deg,#fff4d5,var(--on-secondary-light));color:var(--on-primary-deep)}
+.cv-header .cv-header__avatar {background:linear-gradient(140deg,#fff4d5,var(--on-secondary-light));color:var(--on-primary-deep)}
 .cv-header .cv-breadcrumb a {color:#fff8e8;text-decoration:underline;text-underline-offset:3px}
 .cv-footer {color:var(--on-muted);border-top-color:var(--on-card-border)}
 .cv-footer__identity strong {color:var(--on-primary)}
@@ -744,3 +734,20 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 .cv-auth-divider::before,.cv-auth-divider::after {content:"";height:1px;background:var(--on-card-border);flex:1}
 .cv-auth-method {display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cv-auth-method button[aria-pressed="true"] {background:var(--on-primary)!important;color:white;border-color:var(--on-primary)}
+
+/* Original BuildGrid artwork: light surface keeps the crimson and charcoal
+   wordmark legible against the dark gradient without altering the logo. */
+.cv-brand__logo-surface {
+  display:block; width:188px; max-width:100%; padding:6px 9px;
+  background:#fff; border-radius:8px; box-shadow:0 2px 8px #23040b24;
+}
+.cv-brand__logo {display:block;width:100%;height:auto;object-fit:contain}
+.cv-brand__descriptor {display:block;font-size:.72rem;font-weight:500;color:#fff8e8;letter-spacing:.01em;line-height:1.3}
+.cv-brand--compact {display:flex;align-items:center}
+.cv-brand--compact .cv-brand__logo-surface {width:150px;padding:3px 7px;border-radius:6px}
+.ws-auth__intro .cv-brand__logo-surface {width:min(255px,100%);padding:7px 11px}
+.ws-auth__intro .cv-brand__descriptor {font-size:.85rem}
+.cv-footer .cv-brand__logo-surface {width:116px;padding:0;background:transparent;box-shadow:none;border-radius:0}
+@media(max-width:650px) {
+  .cv-header__brand .cv-brand__logo-surface {width:128px;padding:3px 6px}
+}

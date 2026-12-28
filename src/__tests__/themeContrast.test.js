@@ -9,8 +9,8 @@ function luminance(color) {
 }
 const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
 const token=name=>css.match(new RegExp(name+":(#[0-9a-f]{6})","i"))[1];
-test("Onsite brand and exact primary colour",()=>{
-  expect(BRAND).toBe("Onsite");
+test("BuildGrid brand and exact primary colour",()=>{
+  expect(BRAND).toBe("BuildGrid");
   expect(token("--on-primary")).toBe("#8b1221");
 });
 test.each([
