@@ -720,7 +720,7 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 .cv-header :focus-visible,.sidebar :focus-visible,.cv-project-hero :focus-visible,.dash-hero :focus-visible,.project-card__cover :focus-visible {outline-color:#fff8e8!important}
 .cv-global-search__field:focus-within {outline:3px solid #fff8e8;outline-offset:2px}
 .cv-global-search__results :focus-visible {outline-color:var(--on-focus)!important;outline-offset:-3px}
-.project-donut__stats button[aria-pressed="true"],.project-donut__total[aria-pressed="true"] {border-color:var(--on-teal);background:var(--on-teal-tint)}
+.project-donut__stats button[aria-pressed="true"] {border-color:var(--on-teal);background:var(--on-teal-tint)}
 @media print {
   .ws-panel,.ws-panel .ws-panel,.ws-project-page>.ws-module-fields .ws-panel,
   .ws-project-page>.ws-module-fields .ws-panel .ws-panel,.ws-record,.ws-stat,

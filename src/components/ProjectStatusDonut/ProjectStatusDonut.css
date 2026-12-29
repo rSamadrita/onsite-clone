@@ -88,10 +88,13 @@
   line-height: 1.2;
 }
 .project-donut__stats button:hover,
-.project-donut__stats button[aria-pressed="true"],
-.project-donut__total:hover {
+.project-donut__stats button[aria-pressed="true"] {
   background: var(--workspace-surface);
   border-color: var(--workspace-line);
+}
+.project-donut__total:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .project-donut__stats strong {
   font-variant-numeric: tabular-nums;
