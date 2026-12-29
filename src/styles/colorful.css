@@ -777,3 +777,24 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   .cv-header .cv-brand__logo-surface {width:126px}
   .cv-header__left {gap:9px}
 }
+
+/* Dashboard counters: distinct, high-contrast metric squares on cream. */
+.dash-metric .tone-icon {
+  background:color-mix(in srgb,var(--tone) 24%,white);
+  border:1px solid color-mix(in srgb,var(--tone) 42%,white);
+  color:var(--tone);
+}
+.dash-metric strong {
+  display:block;
+  width:fit-content;
+  max-width:100%;
+  padding:5px 10px;
+  border-radius:7px;
+  background:var(--tone);
+  color:#fff;
+  box-shadow:0 2px 5px color-mix(in srgb,var(--tone) 22%,transparent);
+  overflow-wrap:anywhere;
+}
+@media print {
+  .dash-metric strong {background:none;color:#251c20;box-shadow:none;padding:0}
+}
