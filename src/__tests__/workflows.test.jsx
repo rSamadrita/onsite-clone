@@ -71,6 +71,14 @@ beforeEach(() => {
         : response({ message: "Please sign in" }, 401);
     if (path.endsWith("/action")) {
       const { action } = JSON.parse(options.body);
+      // Match Firestore's exact party record shape; the old mock permitted
+      // extra fields that production rejected (notably createdAt).
+      if (["parties/addParty", "parties/updateParty"].includes(action.type)) {
+        const fields = ["projectId", "type", "name", "phone", "email", "address"];
+        if (action.type === "parties/updateParty") fields.push("id");
+        if (Object.keys(action.payload).sort().join(",") !== fields.sort().join(","))
+          return response({message: "Invalid party fields"}, 400);
+      }
       session = {
         ...session,
         workspace: {
@@ -176,7 +184,12 @@ test("sign-in and server-confirmed project workflow through reports", async () =
   fill("Name","Test supplier");
   fill("Phone","9876543210");
   nav("Save party");
-  await screen.findByRole("heading",{name:"Test supplier"});
+  const supplier = (await screen.findByRole("heading",{name:"Test supplier"})).closest("article");
+  fireEvent.click(within(supplier).getByRole("button", {name:"Edit"}));
+  fill("Name","Updated supplier");
+  nav("Save party");
+  await screen.findByRole("heading",{name:"Updated supplier"});
+  expect(store.getState().parties.parties[0]).not.toHaveProperty("createdAt");
   nav("Attendance");
   fill("Name","Test worker");
   fill("Role","Supervisor");

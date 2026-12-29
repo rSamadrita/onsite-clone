@@ -52,21 +52,23 @@ export default function PartyTab({ projectId }) {
     if (!form.name.trim() || !/^\+?[\d\s().-]{7,20}$/.test(form.phone.trim()))
       return setError("Enter a name and valid phone number.");
     const data = {
-      ...form,
+      // Only persist fields accepted by the Firestore party schema.
+      ...(form.id ? { id: form.id } : {}),
+      projectId: form.id ? form.projectId : projectId,
+      type: form.type,
       name: form.name.trim(),
       phone: form.phone.trim(),
-      email: form.email.trim(),
-      address: form.address.trim(),
-      projectId: form.id ? form.projectId : projectId,
+      email: (form.email || "").trim(),
+      address: (form.address || "").trim(),
     };
     if (
       !(await dispatch(
         form.id
           ? updateParty(data)
-          : addParty({ ...data, createdAt: new Date().toISOString() }),
+          : addParty(data),
       ))
     )
-      return;
+      return setError("Party could not be saved. Check the sync message and try again.");
     setForm(blank);
   };
   return (

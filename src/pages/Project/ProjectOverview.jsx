@@ -79,7 +79,7 @@ export default function ProjectOverview() {
   const readOnly = !permitted.includes(role);
   const tabs = {
     Site: <Overview project={project} />,
-    Party: <PartyTab projectId={id} />,
+    Party: <PartyTab key={id} projectId={id} />,
     Transaction: <TransactionTab projectId={id} />,
     Task: <TaskTab projectId={id} />,
     Attendance: <AttendanceTab projectId={id} />,

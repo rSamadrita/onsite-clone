@@ -59,7 +59,27 @@ test('verified registration, two independently signed-in devices, shared data, s
     let state=next;
     const pid=project.id;
     const write=async action=>state=await firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:state.workspace.version,personalVersion:state.personalVersion,action}});
-    await write({type:'parties/addParty',payload:{projectId:pid,name:'Vendor',type:'Material Supplier',phone:'123',email:'',address:''}});
+    // Same payload shape the actual Party tab submits, with no createdAt.
+    const partyInput={projectId:pid,name:'Vendor',type:'Material Supplier',phone:'9876543210',email:'',address:''};
+    const watchPartyRevision=version=>new Promise((resolve,reject)=>{
+      const unsubscribe=onSnapshot(doc(secondDb,'teams',wid),s=>{if(s.data()?.version>=version){unsubscribe();resolve();}},reject);
+    });
+    const createdPartyRevision=watchPartyRevision(state.workspace.version+1);
+    await write({type:'parties/addParty',payload:partyInput});
+    await createdPartyRevision;
+    const party=state.data.parties.parties[0];
+    const partyRef=doc(secondDb,'teams',wid,'records','party_'+pid+'_'+party.id);
+    assert.deepEqual((await getDocFromServer(partyRef)).data().data,{...partyInput,id:party.id});
+    const editedPartyRevision=watchPartyRevision(state.workspace.version+1);
+    await write({type:'parties/updateParty',payload:{...partyInput,id:party.id,name:'Updated vendor'}});
+    await editedPartyRevision;
+    assert.equal((await getDocFromServer(partyRef)).data().data.name,'Updated vendor');
+    await write({type:'parties/addParty',payload:{...partyInput,name:'Temporary vendor'}});
+    const extra=state.data.parties.parties.find(p=>p.name==='Temporary vendor');
+    const deletionRevision=watchPartyRevision(state.workspace.version+1);
+    await write({type:'parties/deleteParty',payload:extra.id});
+    await deletionRevision;
+    assert.equal((await getDocFromServer(doc(secondDb,'teams',wid,'records','party_'+pid+'_'+extra.id))).exists(),false);
     await write({type:'tasks/addTask',payload:{projectId:pid,title:'Task',member:'',dueDate:'',status:'ongoing',notes:''}});
     await write({type:'transactions/addTransaction',payload:{projectId:pid,type:'Payment In',date:'2026-12-27',amount:50,note:'',partyId:state.data.parties.parties[0].id}});
     await write({type:'attendance/addStaff',payload:{projectId:pid,name:'Staff',role:'Worker',category:'Site Staff'}});
@@ -80,7 +100,7 @@ test('verified registration, two independently signed-in devices, shared data, s
     const token=decodeURIComponent(created.link.split('#token=')[1]);
     await logout();await register(viewer,'Viewer');await login(viewer);
     const joined=await firebaseApi('/workspaces/join',{method:'POST',body:{token}});
-    assert.equal(joined.workspace.role,'Viewer');assert.equal(joined.data.projects.projects.length,1);assert.equal(joined.data.workspace.card,null);assert.equal(joined.data.workspace.feedback.length,0);
+    assert.equal(joined.workspace.role,'Viewer');assert.equal(joined.data.projects.projects.length,1);assert.equal(joined.data.parties.parties[0].name,'Updated vendor');assert.equal(joined.data.workspace.card,null);assert.equal(joined.data.workspace.feedback.length,0);
     await assert.rejects(()=>firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:joined.workspace.version,personalVersion:0,action:{type:'projects/deleteProject',payload:project.id}}}),/permission/);
     await logout();await login(owner);await firebaseApi('/auth/logout-all',{method:'POST'});
     await assert.rejects(()=>getDocFromServer(doc(secondDb,'teams',wid)),/permission|denied/i);
