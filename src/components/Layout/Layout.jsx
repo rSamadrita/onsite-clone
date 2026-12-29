@@ -6,6 +6,7 @@ import { closeSidebar } from "../../redux/slices/uiSlice";
 import Sidebar from "../Sidebar/Sidebar";
 import Header from "../Header/Header";
 import Footer from "./Footer";
+import ProjectAssistant from "../ProjectAssistant/ProjectAssistant";
 
 const Layout = ({ children }) => {
   const dispatch = useDispatch();
@@ -51,6 +52,7 @@ const Layout = ({ children }) => {
           </fieldset>
         </main>
         <Footer/>
+        <ProjectAssistant key={connection.workspace?.id || "workspace"} />
       </div>
     </div>
   );
