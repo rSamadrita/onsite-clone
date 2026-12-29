@@ -1,9 +1,11 @@
 {
   "files": {
-    "main.css": "/onsite-clone/static/css/main.13049d1a.css",
-    "main.js": "/onsite-clone/static/js/main.59d14652.js",
-    "static/js/628.9fcde6d7.chunk.js": "/onsite-clone/static/js/628.9fcde6d7.chunk.js",
-    "static/js/389.2c91d7bd.chunk.js": "/onsite-clone/static/js/389.2c91d7bd.chunk.js",
+    "main.css": "/onsite-clone/static/css/main.3caca49d.css",
+    "main.js": "/onsite-clone/static/js/main.170f83c9.js",
+    "static/js/85.c5242014.chunk.js": "/onsite-clone/static/js/85.c5242014.chunk.js",
+    "static/js/168.4d847e07.chunk.js": "/onsite-clone/static/js/168.4d847e07.chunk.js",
+    "static/js/389.d97d1a1b.chunk.js": "/onsite-clone/static/js/389.d97d1a1b.chunk.js",
+    "static/js/501.2cc35ca7.chunk.js": "/onsite-clone/static/js/501.2cc35ca7.chunk.js",
     "static/media/construction-highrise.webp": "/onsite-clone/static/media/construction-highrise.dbab3a25565e993271f1.webp",
     "static/media/construction-planning.webp": "/onsite-clone/static/media/construction-planning.f1e8c47d71758d2ab570.webp",
     "static/media/project-blueprint.webp": "/onsite-clone/static/media/project-blueprint.fc0c310cc710b2a91b14.webp",
@@ -12,7 +14,7 @@
     "index.html": "/onsite-clone/index.html"
   },
   "entrypoints": [
-    "static/css/main.13049d1a.css",
-    "static/js/main.59d14652.js"
+    "static/css/main.3caca49d.css",
+    "static/js/main.170f83c9.js"
   ]
 }
