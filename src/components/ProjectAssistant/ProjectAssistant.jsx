@@ -76,7 +76,6 @@ export default function ProjectAssistant() {
       <header className="bg-assistant__header"><div><h2><MdAutoAwesome aria-hidden="true"/> BuildGrid Insight</h2><p>Project cost intelligence</p></div><button ref={close} type="button" aria-label="Close project assistant" onClick={dismiss}><MdClose/></button></header>
       <div className="bg-assistant__body" ref={feed}>
         {!projects.length?<p>Create a project to start analysing its records.</p>:<>
-          <p className="bg-assistant__notice">Local analysis stays in your workspace. {aiConfigured?"Optional Gemini is available only when you consent.":"Gemini requires Firebase AI Logic and App Check setup."} Automatic web research is not enabled.</p>
           <label>Project<select value={id||""} onChange={changeProject}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label>Party<select value={partyId} onChange={changeScope(setPartyId)}><option value="">All parties</option>{scopedParties.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <div className="bg-assistant__grid"><label>Phase label<input value={phase} onChange={changeScope(setPhase)} maxLength={80}/></label><label>Phase / party budget (₹)<input type="number" min="0" value={budget} onChange={changeScope(setBudget)} placeholder="Optional"/></label><label>From<input type="date" value={from} onChange={changeScope(setFrom)}/></label><label>To<input type="date" value={to} onChange={changeScope(setTo)}/></label></div>
