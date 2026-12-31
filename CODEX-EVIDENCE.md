@@ -77,5 +77,11 @@ Model strategy for future work (not a claim of models already used):
 - Full frontend regression with final contrast check: 16 suites, 74 tests passed (CI=true npm test -- --watchAll=false --runInBand --testTimeout=30000).
 - Targeted procurement, UI/axe and project assistant run: 3 suites, 14 tests passed before the additional contrast and scope assertions.
 - Lockfile offline npm ci dry run completed; axe-core 4.12.1 already present in locked dependencies, now explicit developer dependency (no runtime service).
-- Initial enhanced Firebase no-source-map build and manifest/gzip budget gate passed. Final contrast-adjusted release build and additional emulator coverage will be verified by release/CI.
+- Initial enhanced Firebase no-source-map build and manifest/gzip budget gate passed. Final contrast-adjusted no-source-map release build passed: linked assets verified; compressed JS/CSS total 368,656 bytes, entry JS 137,448 bytes, CSS 15,618 bytes, all below configured budgets. Both actual source CI runs passed, including the expanded emulator scenario.
 - No live production account was accessed and no billing, auth, rules or database configuration was changed.
+
+### Further enhancement release evidence
+- [Source commit e633e4f](https://github.com/rSamadrita/onsite-clone/commit/e633e4fc2e22477ab62015549c758bc749c75866).
+- [Firebase CI](https://github.com/rSamadrita/onsite-clone/actions/runs/52976706969): completed successfully, including role denial and independent emulator client procurement synchronization, production build and evidence gates.
+- [Full-stack CI](https://github.com/rSamadrita/onsite-clone/actions/runs/52976707025): completed successfully.
+- [Pages release commit 97a5f52](https://github.com/rSamadrita/onsite-clone/commit/97a5f5274f04b10475c9208f10aa0fd183b232cf) pushed; expected assets main.305043cb.js and main.8ccb322b.css. Public login page reachable but still served prior assets at last browser check; publication propagation not yet confirmed. Authenticated production acceptance remains pending.
