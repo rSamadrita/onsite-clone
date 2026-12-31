@@ -26,3 +26,12 @@ test.each([
 ])("%s meets AA normal text contrast",(_,name,bg)=>expect(contrast(token(name),bg)).toBeGreaterThanOrEqual(4.5));
 test.each([["white","#ffffff"],["cream","#fff8e8"],["recessed cream","#f7edda"]])("control boundary on %s meets non-text contrast",(_,bg)=>expect(contrast(token("--on-control-border"),bg)).toBeGreaterThanOrEqual(3));
 test.each(["#3e4f98","#674291","#2a6b3e","#99471c","#516073","#82530e","#11675c","#8b1221"])("semantic tone %s supports white labels",tone=>expect(contrast(tone,"#ffffff")).toBeGreaterThanOrEqual(4.5));
+test("assistant input boundaries and focus are distinguishable on white and cream",()=>{
+  const assistant=fs.readFileSync(path.join(process.cwd(),"src/components/ProjectAssistant/ProjectAssistant.css"),"utf8");
+  const border=assistant.match(/\.bg-assistant input,\.bg-assistant select\{border-color:(#[a-f0-9]{6})\}/i)[1];
+  const focus=assistant.match(/\.bg-assistant :focus-visible,\.bg-assistant-launch:focus-visible\{outline-color:(#[a-f0-9]{6})\}/i)[1];
+  for(const background of ["#ffffff","#fff8e8"]){
+    expect(contrast(border,background)).toBeGreaterThanOrEqual(3);
+    expect(contrast(focus,background)).toBeGreaterThanOrEqual(3);
+  }
+});

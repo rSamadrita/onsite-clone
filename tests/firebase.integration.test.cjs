@@ -90,6 +90,25 @@ test('verified registration, two independently signed-in devices, shared data, s
     await write({type:'workspace/saveRecord',payload:{projectId:pid,group:'mom',record:{title:'Meeting',date:'2026-12-27',attendees:'Team',notes:'Progress',status:'Open'}}});
     await write({type:'workspace/saveRecord',payload:{projectId:pid,group:'design',record:{title:'Plan',date:'2026-12-27',reference:'Ref',revision:'1',status:'Draft',url:'',notes:''}}});
     await write({type:'workspace/saveRecord',payload:{projectId:pid,group:'documents',record:{title:'Permit',date:'2026-12-27',category:'Permit',reference:'Ref',url:'',notes:''}}});
+    // The procurement reviewer consumes these exact synchronized, role-validated registers.
+    const approveOperation=async (group,fields)=>{
+      await write({type:'workspace/saveRecord',payload:{projectId:pid,group,record:{...fields,status:'Draft'}}});
+      let row=state.data.workspace.byProject[pid][group].find(item=>item.title===fields.title);
+      await write({type:'workspace/saveRecord',payload:{projectId:pid,group,record:{...row,status:'Submitted'}}});
+      row=state.data.workspace.byProject[pid][group].find(item=>item.id===row.id);
+      await write({type:'workspace/saveRecord',payload:{projectId:pid,group,record:{...row,status:'Approved'}}});
+      return state.data.workspace.byProject[pid][group].find(item=>item.id===row.id);
+    };
+    const materialRequest=await approveOperation('request',{title:'Demo tile request',date:'2026-12-27',notes:'',material:'Tile',unit:'box',quantity:100,needed:'2027-01-10'});
+    const supplierQuote=await approveOperation('quote',{title:'Demo tile quote',date:'2026-12-27',notes:'',requestId:materialRequest.id,supplier:'Demo supplier',quantity:100,rate:20,validUntil:'2027-01-05'});
+    const orderRevision=watchPartyRevision(state.workspace.version+3);
+    const order=await approveOperation('order',{title:'Demo tile order',date:'2026-12-27',notes:'',quoteId:supplierQuote.id,quantity:40,rate:20,needed:'2027-01-09'});
+    await orderRevision;
+    for(const [group,row] of [['request',materialRequest],['quote',supplierQuote],['order',order]]){
+      const synced=await getDocFromServer(doc(secondDb,'teams',wid,'records',group+'_'+pid+'_'+row.id));
+      assert.equal(synced.data().data.status,'Approved');
+      assert.equal(synced.data().data.quantity,row.quantity);
+    }
     await write({type:'workspace/saveCard',payload:{name:'Owner',company:'Test',email:owner,phone:'',title:'',website:''}});
     await write({type:'workspace/addFeedback',payload:{category:'Feature request',text:'Test'}});
     assert.equal(state.data.materials.byProject[pid][0].inStock,4);
@@ -102,6 +121,9 @@ test('verified registration, two independently signed-in devices, shared data, s
     const joined=await firebaseApi('/workspaces/join',{method:'POST',body:{token}});
     assert.equal(joined.workspace.role,'Viewer');assert.equal(joined.data.projects.projects.length,1);assert.equal(joined.data.parties.parties[0].name,'Updated vendor');assert.equal(joined.data.workspace.card,null);assert.equal(joined.data.workspace.feedback.length,0);
     await assert.rejects(()=>firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:joined.workspace.version,personalVersion:0,action:{type:'projects/deleteProject',payload:project.id}}}),/permission/);
+    assert.equal(joined.data.workspace.byProject[pid].quote[0].id,supplierQuote.id);
+    await assert.rejects(()=>firebaseApi('/workspaces/'+wid+'/action',{method:'POST',body:{version:joined.workspace.version,personalVersion:0,action:{type:'workspace/saveRecord',payload:{projectId:pid,group:'quote',record:{...supplierQuote,status:'Draft',rate:1}}}}}),/cannot edit|permission/i);
+
     await logout();await login(owner);await firebaseApi('/auth/logout-all',{method:'POST'});
     await assert.rejects(()=>getDocFromServer(doc(secondDb,'teams',wid)),/permission|denied/i);
     // Username sign-up is password-backed but deliberately not email-verified.

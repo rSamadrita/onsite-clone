@@ -24,3 +24,6 @@ Use Node 24 (as in CI). From the repository root:
 If legacy code changes, also run npm ci --prefix server, npm run test:server with test MongoDB, and npm run build:fullstack.
 - Keep commits narrowly scoped. Never force-push or erase history. Review changed files, build and CI before deploying. Do not change Firebase Console or publish new security rules as a side effect of frontend edits.
 - Update the evidence pack with actual work, model/effort if visible, relevant commit, command/results and limitations. Mark unknown evidence unknown; never invent historical prompts or results.
+- Procurement review is read-only: compare approved request/quote/order records, account for commitments, require like-for-like evidence and landed extras, and reset stale checks. Do not turn an eligible estimate into a purchase order or verified quality rating.
+- Preserve selected axe accessibility regressions, keyboard and contrast tests; use the production no-source-map build for the release-size gate. Document real device testing separately.
+- Maintain docs/CODEX-SESSION-LOG.md and docs/ENGINEERING-REVIEW.md with actual acceptance criteria, evidence, limitations and owner decisions.

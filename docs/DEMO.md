@@ -13,3 +13,11 @@ Use a newly created account or local emulator. Do not use an existing private wo
 
 ## Demo narrative
 Problem: small projects often record expenses and inventory but lack a transparent way to turn previous-phase costs into a plan for the next phase. BuildGrid makes the decision explicit and reviewable. The human confirms comparable grade, quantity and scope; the software calculates the scenario and prioritizes cost drivers.
+
+## Quality-first procurement extension
+Use a synthetic upcoming material request for 100 boxes. In Operations, create and approve the request, and create and approve valid linked quotes:
+- A: ₹70/unit plus ₹3,000 confirmed charges; landed ₹10,000.
+- B: ₹90/unit plus ₹0 confirmed charges; landed ₹9,000.
+- C: ₹50/unit with specification evidence unconfirmed; remains ineligible.
+
+In BuildGrid Insight → Quality-first procurement review, select the request, enter charges, an evidence reference and timely delivery, and explicitly confirm matching specs for A and B only. B is the lowest eligible estimate, despite a higher unit price than A. Export the review. Approve a 40-box order in Operations; when the linked records refresh, the remaining demand is 60 and old assessments no longer apply. Request a new like-for-like 60-box quote. No automatic purchase occurs.

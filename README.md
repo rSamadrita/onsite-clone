@@ -28,7 +28,7 @@ For the deployed Firebase configuration, see [FIREBASE_MIGRATION.md](FIREBASE_MI
 - Firestore synchronization of project data across signed-in devices, validated documents and revision checking.
 - Projects, party records, transactions, inventory movements, attendance and task tracking.
 - Project operations including BOQ, approvals, procurement, billing and reconciliation. See [OPERATIONS.md](OPERATIONS.md) for scope and limits.
-- BuildGrid Insight: filtered cost summaries, duplicate-payment review, party comparisons, phase budget variance, comparable quote arithmetic and quantity-normalized next-phase scenarios.
+- BuildGrid Insight: filtered cost summaries, duplicate-payment review, party comparisons, phase budget variance, comparable quote arithmetic and quantity-normalized next-phase scenarios, and quality-first procurement review using existing approved quotes and orders.
 - Responsive dashboard, accessible controls, reports and CSV exports.
 
 The local cost assistant is deterministic and does not require a paid AI service. Optional Gemini is disabled unless explicitly configured with App Check; automatic web research is not enabled. See [AI-ASSISTANT.md](AI-ASSISTANT.md).
@@ -42,7 +42,7 @@ CI=true REACT_APP_BACKEND=firebase REACT_APP_FIREBASE_EMULATOR=false npm run bui
 node scripts/verify-submission.mjs
 ```
 
-GitHub Actions runs the unit/UI suite, isolated Firebase emulator tests, and production build. GitHub Pages serves the gh-pages branch. Release only a tested build; retain prior assets and verify the live stylesheet and application after publication. No billing upgrade or paid hosting is required for current local-analysis functionality, subject to free-tier quotas.
+GitHub Actions runs the unit/UI suite (including selected axe accessibility checks), isolated Firebase emulator tests, production build, and asset/size-budget checks. See [engineering review](docs/ENGINEERING-REVIEW.md) and [session log](docs/CODEX-SESSION-LOG.md). GitHub Pages serves the gh-pages branch. Release only a tested build; retain prior assets and verify the live stylesheet and application after publication. No billing upgrade or paid hosting is required for current local-analysis functionality, subject to free-tier quotas.
 
 The historical Express/MongoDB implementation remains available only as an explicit alternative: [legacy instructions](docs/LEGACY-EXPRESS.md).
 

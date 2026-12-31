@@ -66,3 +66,16 @@ Model strategy for future work (not a claim of models already used):
 - [Full-stack CI run 36](https://github.com/rSamadrita/onsite-clone/actions/runs/52973181548): completed successfully.
 - [Pages deployment run 44](https://github.com/rSamadrita/onsite-clone/actions/runs/52973353042): completed successfully, [release commit d294ec0](https://github.com/rSamadrita/onsite-clone/commit/d294ec0b053ef8ccd9c7b9aab320a77b62eac53b).
 - Live public login page served main.7ed8c4e3.js and main.5b1db3ba.css; cream card token #fff8e8 confirmed. Authenticated planner interactions were tested with synthetic UI fixtures, not a production sign-in.
+
+## Further enhancement — quality-first procurement
+- [Engineering review and acceptance matrix](docs/ENGINEERING-REVIEW.md) maps the problem, verification and residual risks to actual source and tests.
+- [Codex session log](docs/CODEX-SESSION-LOG.md) records this session's actual owner brief, model identity and unknown reasoning setting, technical decisions and evidence. No historical model selection is invented.
+- Originality: link approved request, quotation and order records to quantity-aware landed-cost and user-confirmed quality review; identify cheapest eligible alternative without treating unverified supplier quality as fact. Export a dated decision report locally.
+- Engineering: reset stale project/commitment assessments; memoize cost analysis and skip while closed; selected axe rules and keyboard tests; extend cross-device Firebase emulator scenario to approved procurement records; enforce size budgets and linked-asset verification. No new paid services, production changes to Auth/Firestore rules, or cloud usage.
+
+### Local verification of further enhancement
+- Full frontend regression with final contrast check: 16 suites, 74 tests passed (CI=true npm test -- --watchAll=false --runInBand --testTimeout=30000).
+- Targeted procurement, UI/axe and project assistant run: 3 suites, 14 tests passed before the additional contrast and scope assertions.
+- Lockfile offline npm ci dry run completed; axe-core 4.12.1 already present in locked dependencies, now explicit developer dependency (no runtime service).
+- Initial enhanced Firebase no-source-map build and manifest/gzip budget gate passed. Final contrast-adjusted release build and additional emulator coverage will be verified by release/CI.
+- No live production account was accessed and no billing, auth, rules or database configuration was changed.

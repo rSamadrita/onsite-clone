@@ -29,5 +29,6 @@ jobs:
           CI: true
           REACT_APP_BACKEND: firebase
           REACT_APP_FIREBASE_EMULATOR: 'false'
+          GENERATE_SOURCEMAP: 'false'
       - name: Record submission build evidence
         run: node scripts/verify-submission.mjs
