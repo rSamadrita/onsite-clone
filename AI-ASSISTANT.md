@@ -8,3 +8,6 @@ Local cost analysis runs on the signed-in workspace's existing Redux/Firestore d
 4. Test signed-in requests with App Check. The app uses Gemini Developer API with no Google Search grounding. A quota or configuration error leaves the local assistant usable.
 
 Automatic Google Search grounding is not enabled because it requires billing for current models. Manual research links use only the user's generic material and market query. Do not treat results as verified pricing or engineering approval.
+
+## Next-phase planner
+With both dates selected, enter a completed measured quantity and comparable planned quantity, same measurement unit, contingency rate (0–100%), and optional target. Confirm scope and quality comparability. The local estimate uses recorded outflow per unit times planned quantity, plus contingency; material outflow is a subset, and top categories indicate review priority rather than waste. Party filtering limits the monetary estimate to that party. Changing scope clears the inputs. No new Firestore writes or external calls are made. A synthetic example is in docs/DEMO.md.

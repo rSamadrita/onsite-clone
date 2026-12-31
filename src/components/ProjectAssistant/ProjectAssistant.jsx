@@ -4,10 +4,12 @@ import { useMatch } from "react-router-dom";
 import { MdAutoAwesome, MdClose, MdSend, MdSearch, MdCalculate } from "react-icons/md";
 import { analyseProject, answerProject, quoteComparison } from "../../utils/projectAnalysis.mjs";
 import { money } from "../../utils/domain.mjs";
+import { forecastPhase } from "../../utils/phaseForecast.mjs";
 import "./ProjectAssistant.css";
 
 const shortcuts=["Analyse costs and budget","Where can I save money?","Compare party payments","Review material inventory","Review task progress"];
 const emptyQuote={quantity:"",current:"",alternative:"",additional:"0"};
+const emptyForecast={unit:"",completedQty:"",plannedQty:"",contingency:"0",target:"",confirmed:false};
 
 export default function ProjectAssistant() {
   const projects=useSelector(s=>s.projects?.projects || []);
@@ -37,17 +39,20 @@ export default function ProjectAssistant() {
   const requestId=useRef(0);
   const [baseline,setBaseline]=useState(null);
   const [quote,setQuote]=useState(emptyQuote);
+  const [forecast,setForecast]=useState(emptyForecast);
   const [research,setResearch]=useState("");
   const [region,setRegion]=useState("");
   const trigger=useRef(null);
   const close=useRef(null);
   const feed=useRef(null);
-  useEffect(()=>{setSelected("");setPartyId("");setFrom("");setTo("");setBudget("");setMessages([]);setBaseline(null);requestId.current+=1;setLoading(false);setCloud(false);},[routeId]);
+  useEffect(()=>{setSelected("");setPartyId("");setFrom("");setTo("");setBudget("");setMessages([]);setBaseline(null);setForecast(emptyForecast);requestId.current+=1;setLoading(false);setCloud(false);},[routeId]);
   useEffect(()=>{if(open)close.current?.focus();},[open]);
   useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight;},[messages]);
   const analysis=analyseProject({project,parties:scopedParties,transactions:transactions[id]||[],materials:materials[id]||[],movements:movements[id]||[],tasks:tasks[id]||[]},{from,to,partyId,phaseBudget:budget});
   const comparison=quoteComparison(quote.quantity,quote.current,quote.alternative,quote.additional);
-  const changeProject=e=>{setSelected(e.target.value);setPartyId("");setFrom("");setTo("");setBudget("");setMessages([]);setBaseline(null);requestId.current+=1;setLoading(false);setCloud(false);};
+  const projection=from&&to&&forecast.unit.trim()?forecastPhase(analysis,forecast):null;
+  const updateForecast=(key,value)=>setForecast(prev=>({...prev,[key]:value,...(key==="confirmed"?{}:{confirmed:false})}));
+  const changeProject=e=>{setSelected(e.target.value);setPartyId("");setFrom("");setTo("");setBudget("");setMessages([]);setBaseline(null);setForecast(emptyForecast);requestId.current+=1;setLoading(false);setCloud(false);};
   const dismiss=()=>{setOpen(false);setCloud(false);requestId.current+=1;setLoading(false);trigger.current?.focus();};
   const ask=(q)=>{
     const value=q.trim();
@@ -55,7 +60,7 @@ export default function ProjectAssistant() {
     setMessages(previous=>[...previous,{question:value,answer:answerProject(value,analysis),scope:[project.name,phase,from||"Start",to||"Now",scopedParties.find(p=>p.id===partyId)?.name||"All parties"].join(" · ")}]);
     setQuestion("");
   };
-  const changeScope=setter=>e=>{setter(e.target.value);setMessages([]);requestId.current+=1;setLoading(false);setCloud(false);};
+  const changeScope=setter=>e=>{setter(e.target.value);setForecast(emptyForecast);setMessages([]);requestId.current+=1;setLoading(false);setCloud(false);};
   const askCloud=async()=>{
     if(!cloud||!analysis||!question.trim()||loading||!aiConfigured)return;
     const q=question.trim(), token=++requestId.current;
@@ -86,6 +91,23 @@ export default function ProjectAssistant() {
             {baseline&&<div className="bg-assistant__card"><strong>Compare with {baseline.label}</strong><p>Baseline outflow: {money(baseline.amount)} · Current difference: {money(analysis.totals.outflow-baseline.amount)}</p><p>Material purchase difference: {money(analysis.materialSpend-baseline.material)}</p><small>{baseline.partyId!==partyId?"Different party scopes. ":""}Differences are not savings unless scope and quantities are comparable. Baseline is kept for this session.</small><button type="button" onClick={()=>setBaseline(null)}>Clear</button></div>}
             <div className="bg-assistant__shortcuts">{shortcuts.map(q=><button type="button" key={q} onClick={()=>ask(q)}>{q}</button>)}</div>
             <div className="bg-assistant__chat" aria-live="polite">{messages.map((m,i)=><div key={i}><p className="bg-assistant__question">{m.question}</p><div className="bg-assistant__answer"><small>{m.scope}</small><p>{m.answer}</p></div></div>)}</div>
+            <details className="bg-assistant__card"><summary><MdCalculate/> Plan next-phase costs</summary>
+              <p>Use a completed date range with recorded payments and measured work. Estimate a comparable next phase using the same units and specifications; this is a scenario, not a supplier quote.</p>
+              {(!from||!to)&&<p>Choose both From and To dates above to define the completed phase.</p>}
+              {partyId&&<p>Party filter is active: this estimate covers only that party's recorded outflows, not the whole project.</p>}
+              <label>Comparable work unit<input value={forecast.unit} maxLength={40} placeholder="e.g. square metres of tiling" onChange={e=>updateForecast("unit",e.target.value)}/></label>
+              <div className="bg-assistant__grid">{[["completedQty","Completed quantity"],["plannedQty","Next phase quantity"],["contingency","Contingency (%)"],["target","Next phase target (₹)"]].map(([key,label])=><label key={key}>{label}<input type="number" min="0" max={key==="contingency"?100:undefined} step="any" value={forecast[key]} onChange={e=>updateForecast(key,e.target.value)}/></label>)}</div>
+              <label className="bg-assistant__forecast-confirm"><input type="checkbox" checked={forecast.confirmed} onChange={e=>updateForecast("confirmed",e.target.checked)}/> I confirm the selected phase is complete and the planned work is comparable in quantity unit, scope and quality requirements.</label>
+              {projection?<div aria-live="polite" className="bg-assistant__metrics">
+                <div><span>Recorded cost per work unit</span><strong>{money(projection.unitCost)}</strong></div>
+                <div><span>Estimated next-phase outflow</span><strong>{money(projection.estimate)}</strong></div>
+                <div><span>Material portion before reserve</span><strong>{money(projection.material)}</strong></div>
+                <div><span>Contingency reserve</span><strong>{money(projection.reserve)}</strong></div>
+              </div>:forecast.confirmed&&<p role="status">Check dates, positive quantities and recorded outflows, and a contingency between 0 and 100%.</p>}
+              {projection&&<><p>Base estimate: {money(projection.base)}. {projection.targetGap!==null&&(projection.targetGap<0?"Above target by ":"Below target by ")+money(Math.abs(projection.targetGap))}</p>
+                <p><strong>Largest cost drivers to review</strong></p><ul>{projection.drivers.map(d=><li key={d.label}>{d.label}: {d.share}% of baseline · {money(d.projected)} projected before reserve</li>)}</ul>
+                <p>Review like-for-like quotations and existing inventory before buying. Recorded cash timing, changed quantities, taxes, labour, specifications and stock can invalidate this estimate. Have structural and quality decisions approved by a qualified engineer.</p></>}
+            </details>
             <details className="bg-assistant__card"><summary><MdCalculate/> Compare supplier quotations</summary><p>Use the same quantity, specification and unit. Include delivery, testing, taxes and other differences in the alternative landed cost.</p><div className="bg-assistant__grid">{[["quantity","Quantity"],["current","Current landed unit price (₹)"],["alternative","Alternative unit price (₹)"],["additional","Extra alternative cost (₹)"]].map(([key,label])=><label key={key}>{label}<input type="number" min="0" step="any" value={quote[key]} onChange={e=>setQuote(prev=>({...prev,[key]:e.target.value}))}/></label>)}</div>{comparison&&<p><strong>{comparison.savings>=0?"Potential savings":"Additional cost"}: {money(Math.abs(comparison.savings))} ({Math.abs(comparison.percentage).toFixed(1)}%)</strong><br/>{money(comparison.oldTotal)} → {money(comparison.newTotal)}. Verify specification and supplier quality before buying.</p>}</details>
             <details className="bg-assistant__card"><summary><MdSearch/> Research material prices & quality</summary><p>Open public sources manually. No project records are included in searches. Enter only a generic material and city, not personal or supplier details.</p><label>Material / specification<input value={research} onChange={e=>setResearch(e.target.value)} placeholder="e.g. OPC 53 grade cement"/></label><label>Market / city<input value={region} onChange={e=>setRegion(e.target.value)} placeholder="e.g. Kolkata"/></label>{research.trim()&&<div className="bg-assistant__shortcuts"><a href={"https://www.google.com/search?q="+encodeURIComponent(researchQuery)} target="_blank" rel="noopener noreferrer">Search prices & specifications</a><a href={"https://www.google.com/search?q="+encodeURIComponent(research.trim()+" BIS standard technical datasheet")} target="_blank" rel="noopener noreferrer">Search quality standards</a></div>}<p>Prices and product quality are not verified by BuildGrid. Enter comparable quotations above to estimate savings.</p></details>
           </>}
