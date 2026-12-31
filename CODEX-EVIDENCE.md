@@ -23,7 +23,7 @@ The public challenge page specifies eight stages beginning with Understand and e
 | 4 Implement | [Construction operations](https://github.com/rSamadrita/onsite-clone/commit/260029961b24e4a57170cdcbef036cf3c0178d32), [username and Google auth](https://github.com/rSamadrita/onsite-clone/commit/cf3f40c7e3a54959e68b712bbb432eada5deb768), [cost assistant](https://github.com/rSamadrita/onsite-clone/commit/eff648f36d569ad74dbb47845fe33fb9e7c66c9d), next-phase planner in src/utils/phaseForecast.mjs. | Implemented |
 | 5 Test | UI regression, calculation fixtures, Firestore rules/integration emulators, token contrast. | CI and local evidence; production manual checks pending |
 | 6 Review / Debug | [Party synchronization schema fix](https://github.com/rSamadrita/onsite-clone/commit/0481804a460024d229be7a500f2d725ae2c953ad), [theme rollback after owner review](https://github.com/rSamadrita/onsite-clone/commit/fe69b196772f9b2d465f03e8fa81c22112d406e1). Review limitations in architecture. | Evidence present; independent audit pending |
-| 7 Deploy | GitHub Pages, verified previous theme rollout, release builds and rollback history. | Existing URL live; verify new release |
+| 7 Deploy | GitHub Pages, verified previous theme rollout, release builds and rollback history. | New release deployed and live assets verified |
 | 8 Automate | Firebase and full-stack CI, release evidence script and automated build manifest checks. [Actions](https://github.com/rSamadrita/onsite-clone/actions). | Configured |
 
 ## Actual agent usage and model/effort discipline
@@ -57,5 +57,12 @@ Model strategy for future work (not a claim of models already used):
 - Local command: CI=true npm test -- --watchAll=false --runInBand --testTimeout=30000 — 14 suites, 60 tests passed.
 - Targeted assistant and forecast tests repeated after adding UI comparison/reset assertions: 2 suites, 10 tests passed.
 - Production Firebase build compiled successfully, with existing dependency/Browserslist warnings. Build evidence checker succeeded; release builds omit source maps.
-- Previous rollback commit fe69b196: both GitHub Actions verification workflows completed successfully. New commit CI will rerun the Firebase emulator checks; local environment Java 21 cannot run current Java-25-dependent emulator suite.
+- Previous rollback commit fe69b196: both GitHub Actions verification workflows completed successfully. The new commit CI reran the Firebase emulator checks successfully; local environment Java 21 cannot run the current Java-25-dependent emulator suite.
 - No production sign-in or security rule change was performed.
+
+### Published release evidence
+- [Source commit 81aa642](https://github.com/rSamadrita/onsite-clone/commit/81aa64246d56f105b9fb5d1c4dab3900f0138f9a).
+- [Firebase CI run 29](https://github.com/rSamadrita/onsite-clone/actions/runs/52973181607): completed successfully, including emulator tests, production build and build evidence step.
+- [Full-stack CI run 36](https://github.com/rSamadrita/onsite-clone/actions/runs/52973181548): completed successfully.
+- [Pages deployment run 44](https://github.com/rSamadrita/onsite-clone/actions/runs/52973353042): completed successfully, [release commit d294ec0](https://github.com/rSamadrita/onsite-clone/commit/d294ec0b053ef8ccd9c7b9aab320a77b62eac53b).
+- Live public login page served main.7ed8c4e3.js and main.5b1db3ba.css; cream card token #fff8e8 confirmed. Authenticated planner interactions were tested with synthetic UI fixtures, not a production sign-in.
