@@ -26,3 +26,18 @@ test.each([
 ])("%s meets AA normal text contrast",(_,name,bg)=>expect(contrast(token(name),bg)).toBeGreaterThanOrEqual(4.5));
 test.each([["white","#ffffff"],["cream","#fff8e8"],["recessed cream","#f7edda"]])("control boundary on %s meets non-text contrast",(_,bg)=>expect(contrast(token("--on-control-border"),bg)).toBeGreaterThanOrEqual(3));
 test.each(["#3e4f98","#674291","#2a6b3e","#99471c","#516073","#82530e","#11675c","#8b1221"])("semantic tone %s supports white labels",tone=>expect(contrast(tone,"#ffffff")).toBeGreaterThanOrEqual(4.5));
+
+test("commercial theme retains the brand and uses neutral page, cards and borders",()=>{
+  expect(token("--cv-page-bg")).toBe("#f5f6f8");
+  expect(token("--cv-card-bg")).toBe("#ffffff");
+  expect(token("--on-card-border")).toBe("#e2e5ea");
+  expect(token("--on-primary")).toBe("#8b1221");
+});
+test.each(["--on-primary","--on-secondary","--on-teal","--on-ink","--on-muted"])("%s is readable on the neutral workspace",name=>{
+  expect(contrast(token(name),"#f5f6f8")).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(token(name),"#ffffff")).toBeGreaterThanOrEqual(4.5);
+});
+test("functional borders remain visible on white and gray surfaces",()=>{
+  expect(contrast(token("--on-control-border"),"#f5f6f8")).toBeGreaterThanOrEqual(3);
+  expect(contrast(token("--on-control-border"),"#ffffff")).toBeGreaterThanOrEqual(3);
+});

@@ -398,9 +398,9 @@ body {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sa
 @media(prefers-reduced-motion:reduce){.cv-module-grid .cv-module-card{transition:none}}
 @media print {.cv-footer,.cv-module-heading,.cv-project-hero__actions,.cv-project-back{display:none!important}.cv-project-hero{background:white;color:black;box-shadow:none}.cv-project-hero h1,.cv-project-hero__facts span,.cv-project-hero__info p{color:black}}
 
-/* Elevation system: a white work surface and clearly raised card layers. */
+/* Elevation system: cool neutral canvas and clearly raised card layers. */
 :root {
-  --cv-page-bg:#ffffff;
+  --cv-page-bg:#f5f6f8;
   --cv-card-bg:#ffffff;
   --cv-card-line:#c9d1dd;
   --cv-card-shadow:0 3px 6px rgba(33,44,65,.09),0 9px 23px rgba(33,44,65,.14);
@@ -544,12 +544,12 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   .ws-panel,.ws-record,.ws-stat,.cv-module-card,.dash-project-card,.ws-table-wrap {box-shadow:none!important}
 }
 
-/* Cream card surfaces — preserve semantic accents and elevation on the white canvas. */
+/* Neutral card surfaces with restrained semantic accents and elevation. */
 :root {
-  --cv-card-bg:#fff8e8;
-  --cv-card-inner:#fffcf5;
-  --cv-card-recessed:#f7edda;
-  --cv-card-line:#d8c6b6;
+  --cv-card-bg:#ffffff;
+  --cv-card-inner:#ffffff;
+  --cv-card-recessed:#f0f2f5;
+  --cv-card-line:#e2e5ea;
 }
 .ws-panel,.dash-projects,.dash-project-card,.ws-record,
 .ws-project-page>.ws-module-fields .ws-panel {
@@ -564,22 +564,22 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   border-top-color:var(--tone);
 }
 .ws-project-page>.ws-module-fields .ws-panel .ws-panel {
-  background:linear-gradient(150deg,color-mix(in srgb,var(--tone-soft) 70%,var(--cv-card-inner)),var(--cv-card-inner) 115px);
+  background:var(--cv-card-inner);
   border-color:color-mix(in srgb,var(--tone) 28%,var(--cv-card-inner));
   border-top-color:color-mix(in srgb,var(--tone) 75%,var(--cv-card-inner));
 }
 .ws-stat,.ws-project-page .ws-stat {
-  background:linear-gradient(145deg,color-mix(in srgb,var(--tone-soft) 78%,var(--cv-card-bg)),color-mix(in srgb,var(--tone-soft) 28%,var(--cv-card-inner)));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--tone-soft) 60%,var(--cv-card-bg)),var(--cv-card-inner));
 }
 .ws-project-page .ws-record {
-  background:linear-gradient(150deg,color-mix(in srgb,var(--tone-soft) 70%,var(--cv-card-inner)),var(--cv-card-inner) 110px);
+  background:var(--cv-card-inner);
 }
 .cv-module-grid .cv-module-card {
-  background:linear-gradient(145deg,color-mix(in srgb,var(--tone-soft) 76%,var(--cv-card-bg)),var(--cv-card-inner) 130%);
+  background:var(--cv-card-bg);
 }
 .cv-module-grid .cv-module-card[aria-current="page"] {background:var(--tone)}
 .dash-quick {
-  background:linear-gradient(color-mix(in srgb,var(--tone-soft) 84%,var(--cv-card-bg)) 0 58%,var(--cv-card-inner) 58%);
+  background:var(--cv-card-inner);
 }
 .project-donut__center {background:var(--cv-card-bg)}
 .project-card__finance>div {
@@ -595,7 +595,7 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   border-color:var(--cv-card-line);
 }
 .ws-table-wrap,.ws-project-page .ws-table-wrap {background:var(--cv-card-inner);border-color:var(--cv-card-line)}
-.ws-project-page .ws-table tbody tr:nth-child(even) {background:color-mix(in srgb,var(--tone-soft) 50%,var(--cv-card-inner))}
+.ws-project-page .ws-table tbody tr:nth-child(even) {background:#f7f8fa}
 @media print {
   .ws-panel,.ws-panel .ws-panel,.ws-project-page>.ws-module-fields .ws-panel,
   .ws-project-page>.ws-module-fields .ws-panel .ws-panel,.ws-record,.ws-stat,
@@ -613,7 +613,7 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 .cv-global-search__field input::placeholder {color:#f0cbd4}
 .cv-global-search__field input::-webkit-search-cancel-button {display:none}
 .cv-global-search__field button {background:transparent;color:#fff8e8;display:grid;place-items:center;font-size:19px;flex-shrink:0}
-.cv-global-search__results {position:absolute;top:calc(100% + 9px);left:0;right:0;z-index:110;background:#fffaf5;color:#342027;border:1px solid #e9c6cd;border-radius:12px;box-shadow:0 12px 28px #540b1e35;max-height:min(65vh,440px);overflow:auto}
+.cv-global-search__results {position:absolute;top:calc(100% + 9px);left:0;right:0;z-index:110;background:#fff;color:#202832;border:1px solid #e2e5ea;border-radius:12px;box-shadow:0 12px 28px #20283223;max-height:min(65vh,440px);overflow:auto}
 .cv-global-search__status {padding:10px 14px;font-size:.74rem;color:#81505d;border-bottom:1px solid #efd9df}
 .cv-global-search__results ul {list-style:none;margin:0;padding:4px}
 .cv-global-search__results a {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:7px;color:#65101e}
@@ -645,10 +645,10 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   --on-complement:#128b7c;
   --on-teal:#11675c;
   --on-teal-tint:#e5f3ef;
-  --on-ink:#251c20;
-  --on-muted:#62545a;
-  --on-control-border:#937b76;
-  --on-card-border:#d8c6b6;
+  --on-ink:#202832;
+  --on-muted:#526072;
+  --on-control-border:#7c8794;
+  --on-card-border:#e2e5ea;
   --on-focus:#11675c;
   --primary:var(--on-primary);
   --primary-light:var(--on-primary-hover);
@@ -662,21 +662,28 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   --workspace-line:var(--on-card-border);
   --workspace-surface:var(--cv-card-recessed);
   --cv-card-line:var(--on-card-border);
-  --cv-card-shadow:0 3px 7px #422a2917,0 9px 23px #422a2924;
-  --cv-tile-shadow:0 3px 5px #422a291c,0 7px 15px #422a2921;
-  --cv-card-hover:0 5px 9px #422a2921,0 13px 26px #422a2930;
+  --cv-card-shadow:0 2px 5px #2028320c,0 6px 18px #20283210;
+  --cv-tile-shadow:0 2px 4px #2028320b,0 4px 10px #2028320c;
+  --cv-card-hover:0 4px 9px #20283213,0 10px 25px #2028321c;
   accent-color:var(--on-primary);
 }
 [data-tone="Site"],[data-tone="Project"] {--tone:var(--on-primary);--tone-soft:var(--on-primary-tint)}
 [data-tone="Party"],[data-tone="Procurement"] {--tone:var(--on-secondary);--tone-soft:var(--on-secondary-tint)}
 [data-tone="Transaction"],[data-tone="Design"],[data-tone="People & assets"] {--tone:var(--on-teal);--tone-soft:var(--on-teal-tint)}
 .ws-grid>.ws-stat:nth-child(6n+3) {--tone:var(--on-teal);--tone-soft:var(--on-teal-tint)}
-.header.cv-header {background:linear-gradient(90deg,var(--on-primary-hover),var(--on-primary) 52%,var(--on-primary-deep))!important;border-bottom-color:var(--on-secondary-light)!important}
+.header.cv-header {background:#fff!important;color:var(--on-ink);border-bottom:1px solid var(--on-card-border)!important;box-shadow:0 2px 10px #2028320c!important}
 .sidebar {background:linear-gradient(155deg,#3a0712,var(--on-primary-deep) 55%,#3a0712)!important}
 .sidebar .sidebar-nav a.active {background:var(--on-primary);box-shadow:inset 3px 0 var(--on-secondary-light)}
 .sidebar .sidebar-workspace select {border-color:#e2c48d}
-.cv-header .cv-header__avatar {background:linear-gradient(140deg,#fff4d5,var(--on-secondary-light));color:var(--on-primary-deep)}
-.cv-header .cv-breadcrumb a {color:#fff8e8;text-decoration:underline;text-underline-offset:3px}
+.cv-header .cv-header__avatar {background:var(--on-primary-tint);color:var(--on-primary);border-color:#ead3d9}
+.cv-header .cv-breadcrumb {color:var(--on-muted);border-left-color:var(--on-card-border)}
+.cv-header .cv-breadcrumb a {color:var(--on-primary);text-decoration:underline;text-underline-offset:3px}
+.cv-header .cv-breadcrumb a:hover {color:var(--on-primary-deep)}
+.cv-header .cv-breadcrumb span {color:var(--on-ink)}
+.cv-header .menu {color:var(--on-primary)}
+.cv-header .menu:hover,.cv-header .cv-header__account:hover {background:#f5f6f8}
+.cv-header .cv-header__account {color:var(--on-ink)}
+.cv-header .cv-header__account-text small {color:var(--on-muted)}
 .cv-footer {color:var(--on-muted);border-top-color:var(--on-card-border)}
 .cv-footer__identity strong {color:var(--on-primary)}
 .cv-global-search__field {background:var(--on-primary-deep);border-color:#f4d5db;color:#fff8e8}
@@ -707,7 +714,7 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 .dash-quick {border-color:var(--on-control-border)}
 .project-card__expense {--metric-bg:var(--on-teal-tint);--metric-border:var(--on-card-border);--metric-ink:var(--on-teal);--metric-icon:#d6eae4}
 .project-card__budget {--metric-bg:var(--on-secondary-tint);--metric-border:var(--on-card-border);--metric-ink:var(--on-secondary);--metric-icon:#f2dfb9}
-.project-card__progress progress,.project-card__progress progress::-webkit-progress-bar {background:#e9ded2}
+.project-card__progress progress,.project-card__progress progress::-webkit-progress-bar {background:#e4e8ed}
 .dash-dot.budget,.ws-chart-bar {background:var(--on-primary)}
 .dash-dot.expense,.ws-chart-bar--orange {background:var(--on-teal)}
 .project-donut {--chart-active:#2a6b3e;--chart-upcoming:#82530e;--chart-overdue:#8b1221;--chart-hold:#674291;--chart-completed:#3e4f98}
@@ -717,8 +724,10 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 .cv-project-hero {background-image:linear-gradient(100deg,#2c080ef2,#450d18db 52%,#3a0e18ad),url("../assets/project-blueprint.webp")}
 .dash-hero-main {background-image:linear-gradient(90deg,#110c0ef5,#110c0edb 56%,#110c0e35),var(--slide-photo)}
 :focus-visible {outline:3px solid var(--on-focus)!important;outline-offset:3px}
-.cv-header :focus-visible,.sidebar :focus-visible,.cv-project-hero :focus-visible,.dash-hero :focus-visible,.project-card__cover :focus-visible {outline-color:#fff8e8!important}
-.cv-global-search__field:focus-within {outline:3px solid #fff8e8;outline-offset:2px}
+.cv-header :focus-visible {outline-color:var(--on-focus)!important}
+.sidebar :focus-visible,.cv-project-hero :focus-visible,.dash-hero :focus-visible,.project-card__cover :focus-visible {outline-color:#fff8e8!important}
+.cv-global-search__field:focus-within {outline:3px solid var(--on-focus);outline-offset:2px}
+.cv-global-search__field button:focus-visible {outline-color:#fff8e8!important}
 .cv-global-search__results :focus-visible {outline-color:var(--on-focus)!important;outline-offset:-3px}
 .project-donut__stats button[aria-pressed="true"] {border-color:var(--on-teal);background:var(--on-teal-tint)}
 @media print {
@@ -761,12 +770,12 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
 
 /* A simple white silhouette remains readable if CSS masks are unavailable.
    The actual image stays in the accessibility tree with its descriptive alt. */
-:is(.sidebar,.cv-header,.ws-auth__intro) .cv-brand__logo {
+:is(.sidebar,.ws-auth__intro) .cv-brand__logo {
   filter:brightness(0) invert(1);
 }
 @supports ((mask-image: url("")) or (-webkit-mask-image: url(""))) {
-  :is(.sidebar,.cv-header,.ws-auth__intro) .cv-brand__logo {opacity:0;filter:none}
-  :is(.sidebar,.cv-header,.ws-auth__intro) .cv-brand__logo-surface::after {
+  :is(.sidebar,.ws-auth__intro) .cv-brand__logo {opacity:0;filter:none}
+  :is(.sidebar,.ws-auth__intro) .cv-brand__logo-surface::after {
     content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(90deg,#f8dfb3 0 31.8%,#fff8ed 31.8% 68.1%,#f8dfb3 68.1% 100%);
     -webkit-mask:url("../assets/buildgrid-logo.webp") center/contain no-repeat;
@@ -778,9 +787,31 @@ body,.layout,.main-content,.page {background:var(--cv-page-bg)}
   .cv-header__left {gap:9px}
 }
 
-/* Dashboard counters: distinct, high-contrast metric squares on cream. */
+/* Dashboard counters: distinct, high-contrast icon tiles, plain values. */
 .dash-metric .tone-icon {
-  background:color-mix(in srgb,var(--tone) 24%,white);
-  border:1px solid color-mix(in srgb,var(--tone) 42%,white);
+  background:color-mix(in srgb,var(--tone) 18%,white);
+  border:1px solid color-mix(in srgb,var(--tone) 30%,white);
   color:var(--tone);
+}
+
+/* Enterprise workspace: consistently neutral surfaces and functional accents. */
+.cv-header .cv-brand__logo {opacity:1;filter:none}
+.cv-header .cv-brand__logo-surface::after {content:none}
+.dash-metric strong {color:var(--on-ink)}
+.dash-metric {align-items:center}
+.dash-quick .tone-icon {background:color-mix(in srgb,var(--tone) 18%,white);border:1px solid color-mix(in srgb,var(--tone) 25%,white)}
+.dash-quick:hover:not(:disabled) {background:var(--tone-soft)}
+.dash-projects__heading h2,.ws-project-page>.ws-module-fields .ws-panel h2,.ws-project-page>.ws-module-fields .ws-panel>h3 {color:var(--on-ink)}
+.cv-module-card[aria-current="page"] {color:#fff}
+.cv-module-grid .cv-module-card:not([aria-current="page"]) .tone-icon {background:var(--tone-soft)}
+.bg-assistant-launch {background:var(--on-primary);border-color:var(--on-secondary-light)}
+.bg-assistant-launch svg {color:#f8dfb3}
+.bg-assistant__header {background:var(--on-primary-deep)}
+.bg-assistant {border-color:var(--on-card-border);color:var(--on-ink)}
+.bg-assistant__answer {background:var(--cv-card-recessed)}
+.bg-assistant__card,.bg-assistant__composer {border-color:var(--on-card-border)}
+.bg-assistant input,.bg-assistant select {border-color:var(--on-control-border)}
+@media print {
+  .layout,.main-content,.page,.ws-panel,.ws-record,.ws-stat,.dash-project-card {background:white}
+  .bg-assistant-launch,.bg-assistant {display:none}
 }
